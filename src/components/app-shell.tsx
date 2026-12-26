@@ -30,8 +30,8 @@ export function AppShell({
   searchPlaceholder?: string;
   children: ReactNode;
 }) {
-  const { people, user, signOut, can, labName, accreditationNumber, isDemo } = useAccess();
-  const settings = useSettings();
+  const { people, user, signOut, can, labId, labName, accreditationNumber, isDemo } = useAccess();
+  const settings = useSettings(labId);
   const displayLabName = labName || (isDemo ? settings.labName : "Лаборатория");
   const displayAccreditation = accreditationNumber || (isDemo ? settings.accreditation : "Не указан");
   const [portalAdmin, setPortalAdmin] = useState(false);
@@ -41,9 +41,9 @@ export function AppShell({
   const [dark, setDark] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark") || readSettings().defaultTheme === "dark");
-    void fetchSettings().then((s) => setDark(s.defaultTheme === "dark"));
-  }, []);
+    setDark(document.documentElement.classList.contains("dark") || readSettings(labId).defaultTheme === "dark");
+    void fetchSettings(labId).then((s) => setDark(s.defaultTheme === "dark"));
+  }, [labId]);
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
 
   return (

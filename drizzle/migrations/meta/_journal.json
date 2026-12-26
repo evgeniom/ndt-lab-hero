@@ -57,6 +57,13 @@
       "when": 1794010911817,
       "tag": "0007_lab_accreditation_number",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798292905666,
+      "tag": "0008_p0_lab_isolation_accounts",
+      "breakpoints": true
     }
   ]
 }

@@ -39,51 +39,57 @@ export const DEFAULT_SETTINGS: AppSettings = {
   notifyEmail: false,
 };
 
-// Server (app_settings row id=1) is the source of truth; localStorage is only a fast-start cache.
-const KEY = "ndt-settings-v1";
+// Per-lab settings are stored in the database; localStorage is only a lab-scoped startup cache.
+const KEY_PREFIX = "ndt-settings-v2:";
 const EVT = "ndt-settings";
-let loaded: Promise<AppSettings> | null = null;
+const loaded = new Map<string, Promise<AppSettings>>();
 
-function cache(s: AppSettings) {
-  localStorage.setItem(KEY, JSON.stringify(s));
+function cache(labId: string, s: AppSettings) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(KEY_PREFIX + labId, JSON.stringify(s));
   window.dispatchEvent(new Event(EVT));
 }
 
-export function readSettings(): AppSettings {
-  if (typeof window === "undefined") return DEFAULT_SETTINGS;
-  try { return { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<AppSettings>) }; }
+export function readSettings(labId: string | null): AppSettings {
+  if (!labId || typeof window === "undefined") return DEFAULT_SETTINGS;
+  try { return { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem(KEY_PREFIX + labId) ?? "{}") as Partial<AppSettings>) }; }
   catch { return DEFAULT_SETTINGS; }
 }
 
-export function fetchSettings(force = false): Promise<AppSettings> {
-  if (!loaded || force) {
-    loaded = (async () => {
-      const { data } = await supabase.from("app_settings").select("data").eq("id", 1).maybeSingle();
+export function fetchSettings(labId: string | null, force = false): Promise<AppSettings> {
+  if (!labId) return Promise.resolve(DEFAULT_SETTINGS);
+  if (!loaded.has(labId) || force) {
+    const request = (async () => {
+      const { data, error } = await supabase.from("lab_settings").select("data").eq("lab_id", labId).maybeSingle();
+      if (error) throw error;
       const s = { ...DEFAULT_SETTINGS, ...((data?.data ?? {}) as Partial<AppSettings>) };
-      if (data) cache(s);
-      return data ? s : readSettings();
-    })().catch(() => readSettings());
+      if (data) cache(labId, s);
+      return data ? s : readSettings(labId);
+    })().catch(() => readSettings(labId));
+    loaded.set(labId, request);
   }
-  return loaded;
+  return loaded.get(labId) ?? Promise.resolve(readSettings(labId));
 }
 
-export async function saveSettings(s: AppSettings): Promise<string | null> {
+export async function saveSettings(s: AppSettings, labId: string | null): Promise<string | null> {
+  if (!labId) return "Лаборатория не определена";
   const { data: u } = await supabase.auth.getUser();
-  const { error } = await supabase.from("app_settings").upsert({ id: 1, data: s, updated_at: new Date().toISOString(), updated_by: u.user?.id ?? null });
+  const { error } = await supabase.from("lab_settings").upsert({ lab_id: labId, data: s, updated_at: new Date().toISOString(), updated_by: u.user?.id ?? null });
   if (error) return "Не удалось сохранить настройки на сервере";
-  loaded = Promise.resolve(s);
-  cache(s);
+  loaded.set(labId, Promise.resolve(s));
+  cache(labId, s);
   return null;
 }
 
-export function useSettings() {
+export function useSettings(labId: string | null) {
   const [s, setS] = useState<AppSettings>(DEFAULT_SETTINGS);
   useEffect(() => {
-    const up = () => setS(readSettings());
+    let alive = true;
+    const up = () => { if (alive) setS(readSettings(labId)); };
     up();
-    void fetchSettings().then(setS);
+    void fetchSettings(labId).then((v) => { if (alive) setS(v); });
     window.addEventListener(EVT, up);
-    return () => window.removeEventListener(EVT, up);
-  }, []);
+    return () => { alive = false; window.removeEventListener(EVT, up); };
+  }, [labId]);
   return s;
 }

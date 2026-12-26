@@ -38,7 +38,7 @@ export function useLabData<T>(kind: LabDataKind, seed: T, empty: T): [T, (fn: T 
     latest.current = next;
     setValue(next);
     if (labId && canWrite) {
-      void supabase.from("lab_data").upsert({ lab_id: labId, kind, items: next as unknown as Json, updated_at: new Date().toISOString(), updated_by: user.id });
+      void supabase.from("lab_data").upsert({ lab_id: labId, kind, items: next as unknown as NonNullable<Json>, updated_at: new Date().toISOString(), updated_by: user.id });
     }
   }, [labId, kind, canWrite, user.id]);
 

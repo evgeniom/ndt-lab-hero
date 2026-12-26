@@ -36,7 +36,7 @@ export const startDemo = createServerFn({ method: "POST" }).handler(async () => 
   const { data: u, error } = await supabaseAdmin.auth.admin.createUser({ email: `${DEMO_LOGIN}@${DOMAIN}`, password: DEMO_PASSWORD, email_confirm: true });
   if (error || !u.user) throw new Error("Demo unavailable");
   await supabaseAdmin.from("profiles").insert({ id: u.user.id, login: DEMO_LOGIN, name: "Demo visitor", position: "Read-only demo", initials: "DV", lab_id: DEMO_LAB });
-  await supabaseAdmin.from("user_roles").insert({ user_id: u.user.id, role: "auditor" });
+  await supabaseAdmin.from("user_roles").insert({ user_id: u.user.id, role: "auditor", lab_id: DEMO_LAB });
   return { ok: true };
 });
 
@@ -44,6 +44,16 @@ async function assertPortalAdmin(sb: unknown, userId: string) {
   const { data } = await (sb as { rpc: (f: string, a: object) => Promise<{ data: boolean }> }).rpc("is_portal_admin", { _user_id: userId });
   if (!data) throw new Error("Forbidden");
 }
+
+export const transferUserLab = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ userId: z.string().uuid(), labId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertPortalAdmin(context.supabase, context.userId);
+    const { error } = await context.supabase.rpc("transfer_user_lab", { _user_id: data.userId, _lab_id: data.labId });
+    if (error) throw new Error("Не удалось изменить лабораторию пользователя");
+    return { ok: true };
+  });
 
 export const reviewRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -58,8 +68,8 @@ export const reviewRequest = createServerFn({ method: "POST" })
       if (error || !lab) throw new Error("Could not create lab");
       const initials = r.head_name.split(/\s+/).map((w: string) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
       await supabaseAdmin.from("profiles").insert({ id: r.user_id, login: r.login, name: r.head_name, position: "Head of laboratory", initials, lab_id: lab.id });
-      await supabaseAdmin.from("user_roles").insert({ user_id: r.user_id, role: "head" });
-      await supabaseAdmin.from("app_settings").select("id").limit(1);
+      await supabaseAdmin.from("user_roles").insert({ user_id: r.user_id, role: "head", lab_id: lab.id });
+      await supabaseAdmin.from("lab_settings").insert({ lab_id: lab.id });
     } else {
       await supabaseAdmin.auth.admin.deleteUser(r.user_id);
     }

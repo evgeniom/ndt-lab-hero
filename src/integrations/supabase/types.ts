@@ -121,6 +121,36 @@ export type Database = {
         }
         Relationships: []
       }
+      lab_settings: {
+        Row: {
+          data: NonNullable<Json>
+          lab_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          data?: NonNullable<Json>
+          lab_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          data?: NonNullable<Json>
+          lab_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lab_settings_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: true
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       labs: {
         Row: {
           accreditation_number: string
@@ -250,17 +280,20 @@ export type Database = {
       user_roles: {
         Row: {
           id: string
+          lab_id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         ComputedFields: never
         Insert: {
           id?: string
+          lab_id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
           id?: string
+          lab_id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
@@ -271,6 +304,13 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_user_lab_fkey"
+            columns: ["user_id", "lab_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id", "lab_id"]
           },
         ]
       }
@@ -283,6 +323,14 @@ export type Database = {
         Args: { _kind: string; _lab_id: string; _user_id: string }
         Returns: boolean
       }
+      has_lab_role: {
+        Args: {
+          _lab_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -291,6 +339,10 @@ export type Database = {
         Returns: boolean
       }
       is_portal_admin: { Args: { _user_id: string }; Returns: boolean }
+      transfer_user_lab: {
+        Args: { _lab_id: string; _user_id: string }
+        Returns: undefined
+      }
       user_lab_id: { Args: { _user_id: string }; Returns: string }
     }
     Enums: {

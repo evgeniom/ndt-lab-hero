@@ -95,13 +95,14 @@ export function RolesProvider({ children }: { children: ReactNode }) {
   }, [sessionUserId]);
 
   const reload = useCallback(async () => {
+    const { data: sess } = await supabase.auth.getSession();
+    const uid = sess.session?.user.id;
+    if (!uid) { setPeople([]); setLab(null); return; }
     const [{ data: profiles }, { data: roles }] = await Promise.all([
       supabase.from("profiles").select("*").order("created_at"),
       supabase.from("user_roles").select("user_id, role"),
     ]);
-    const me = (profiles ?? []).find((p) => p.lab_id) ?? null;
-    const { data: sess } = await supabase.auth.getSession();
-    const mine = (profiles ?? []).find((p) => p.id === sess.session?.user.id) ?? me;
+    const mine = (profiles ?? []).find((p) => p.id === uid) ?? null;
     const labId = mine?.lab_id ?? null;
     if (labId) {
       const { data: l } = await supabase.from("labs").select("is_demo,lab_name,accreditation_number").eq("id", labId).maybeSingle();
@@ -156,7 +157,8 @@ export function RolesProvider({ children }: { children: ReactNode }) {
       reload,
       signOut,
       setRoleOf: async (id, role) => {
-        const { error } = await supabase.from("user_roles").update({ role }).eq("user_id", id);
+        if (!lab.id) return "Лаборатория не определена";
+        const { error } = await supabase.from("user_roles").update({ role }).eq("user_id", id).eq("lab_id", lab.id);
         if (error) return "Не удалось изменить роль";
         await reload();
         return null;

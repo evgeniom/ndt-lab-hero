@@ -227,14 +227,14 @@ export const statusOf = (item: Item): Status => {
 };
 
 function EquipmentPage() {
-  setWarnDays(useSettings().verifyWarnDays);
+  const { user, can, labId } = useAccess();
+  setWarnDays(useSettings(labId).verifyWarnDays);
   const [method, setMethod] = useState<string>("Все методы");
   const [owner, setOwner] = useState<string>("Все ответственные");
   const [status, setStatus] = useState<string>("Все");
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<Item | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const { user, can } = useAccess();
   const [data] = useLabData<Item[]>("equipment", seedData, []);
   const owners = useMemo(() => ["Все ответственные", ...Array.from(new Set(data.map((i) => i.owner)))], [data]);
 
