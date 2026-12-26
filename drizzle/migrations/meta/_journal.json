@@ -64,6 +64,20 @@
       "when": 1798292905666,
       "tag": "0008_p0_lab_isolation_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798302141759,
+      "tag": "0009_account_links_and_member_disable",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798302448746,
+      "tag": "0010_account_links_minimal_grants",
+      "breakpoints": true
     }
   ]
 }

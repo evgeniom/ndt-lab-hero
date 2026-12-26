@@ -41,7 +41,7 @@ function AccessPage() {
       {!editable && (
         <div className="mb-4 flex items-center gap-2 rounded-sm border border-yellow/40 bg-yellow/15 px-3 py-2 text-xs">
           <ShieldCheck className="size-4 text-yellow" />
-          Роли ведёт руководитель ЛНК, логины и пароли — в разделе «Настройки». В роли «{ROLE_TITLE[user.role]}» страница доступна только для просмотра.
+          Роли ведёт руководитель ЛНК, приглашения и учётные записи — в разделе «Настройки». В роли «{ROLE_TITLE[user.role]}» страница доступна только для просмотра.
         </div>
       )}
 
@@ -73,7 +73,9 @@ function AccessPage() {
                 <td className="px-3 py-2 font-mono text-muted-foreground">{p.login}</td>
                 <td className="px-3 py-2 text-muted-foreground">{p.position}</td>
                 <td className="px-3 py-2">
-                  {p.online
+                  {p.disabled
+                    ? <span className="rounded-sm bg-red/10 px-1.5 py-0.5 text-[11px] text-red">Отключён</span>
+                    : p.online
                     ? <span className="rounded-sm bg-green/15 px-1.5 py-0.5 text-[11px] text-green">В сети</span>
                     : <span className="rounded-sm bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">Не в сети</span>}
                 </td>

@@ -1,17 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { KeyRound, Lock, RotateCcw, Save, Settings2, UserPlus, Users } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { CreateDialog, ResetDialog } from "@/components/account-dialogs";
+import { InviteDialog, ResetLinkDialog, errText } from "@/components/account-dialogs";
+import { supabase } from "@/integrations/supabase/client";
+import { setMemberDisabled } from "@/lib/accounts.functions";
 import { Button } from "@/components/ui/button";
-import { ROLE_TITLE, formatSeen, useAccess, type Person } from "@/lib/roles";
+import { ROLE_TITLE, formatSeen, useAccess, type Person, type Role } from "@/lib/roles";
 import { DEFAULT_SETTINGS, fetchSettings, readSettings, saveSettings, type AppSettings } from "@/lib/settings";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
       { title: "Настройки — NDT Control" },
-      { name: "description", content: "Настройки лаборатории НК: учётные записи персонала, логины и пароли, параметры приложения." },
+      { name: "description", content: "Настройки лаборатории НК: приглашения сотрудников, учётные записи персонала, параметры приложения." },
       { property: "og:title", content: "Настройки — NDT Control" },
       { property: "og:description", content: "Управление учётными записями и параметрами приложения лаборатории НК." },
       { property: "og:type", content: "website" },
@@ -20,6 +23,8 @@ export const Route = createFileRoute("/settings")({
   }),
   component: SettingsPage,
 });
+
+type PendingLink = { id: string; kind: string; email: string; name: string; role: Role | null; user_id: string | null; created_at: string; expires_at: string };
 
 const input = "h-8 w-full rounded-sm border bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-ring";
 
@@ -30,6 +35,28 @@ function SettingsPage() {
   const [resetFor, setResetFor] = useState<Person | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(null), 2600); };
+  const setDisabled = useServerFn(setMemberDisabled);
+  const [links, setLinks] = useState<PendingLink[]>([]);
+  const canManage = can("roles.manage");
+  const loadLinks = useCallback(async () => {
+    if (!canManage || !labId) return;
+    const { data } = await supabase.from("account_links")
+      .select("id, kind, email, name, role, user_id, created_at, expires_at")
+      .eq("lab_id", labId).is("used_at", null).is("revoked_at", null).gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false });
+    setLinks(data ?? []);
+  }, [canManage, labId]);
+  useEffect(() => { void loadLinks(); }, [loadLinks]);
+  const toggle = async (p: Person) => {
+    if (!p.disabled && !window.confirm(`Отключить «${p.name}»? Сотрудник не сможет войти и работать с данными лаборатории. Его записи и история сохранятся.`)) return;
+    try { await setDisabled({ data: { userId: p.id, disabled: !p.disabled } }); await reload(); await loadLinks(); flash(p.disabled ? `«${p.name}» снова может входить` : `«${p.name}» отключён`); }
+    catch (err) { flash(errText(err)); }
+  };
+  const revoke = async (id: string) => {
+    const { error } = await supabase.rpc("revoke_account_link", { _id: id });
+    flash(error ? "Не удалось отозвать ссылку" : "Ссылка отозвана");
+    await loadLinks();
+  };
 
   if (!can("roles.manage")) {
     return (
@@ -56,14 +83,15 @@ function SettingsPage() {
       </div>
 
       {tab === "accounts" ? (
+        <>
         <div className="overflow-hidden rounded-sm border bg-card shadow-panel">
           <div className="flex items-center justify-between border-b px-3 py-2">
-            <span className="text-[10px] font-semibold uppercase text-muted-foreground">Логины и пароли персонала · {people.length}</span>
-            <Button size="sm" onClick={() => setCreating(true)}><UserPlus className="mr-1 size-3.5" />Новая учётная запись</Button>
+            <span className="text-[10px] font-semibold uppercase text-muted-foreground">Учётные записи персонала · {people.length}</span>
+            <Button size="sm" onClick={() => setCreating(true)}><UserPlus className="mr-1 size-3.5" />Пригласить сотрудника</Button>
           </div>
           <table className="w-full text-xs">
             <thead className="bg-muted/60 text-[10px] uppercase text-muted-foreground">
-              <tr>{["Сотрудник", "Логин", "Должность", "Роль", "Последний вход", ""].map((h) => <th key={h} className="px-3 py-2 text-left">{h}</th>)}</tr>
+              <tr>{["Сотрудник", "Логин", "Должность", "Роль", "Состояние", "Последний вход", ""].map((h) => <th key={h} className="px-3 py-2 text-left">{h}</th>)}</tr>
             </thead>
             <tbody>
               {people.map((p) => (
@@ -72,18 +100,43 @@ function SettingsPage() {
                   <td className="px-3 py-2 font-mono">{p.login}</td>
                   <td className="px-3 py-2 text-muted-foreground">{p.position}</td>
                   <td className="px-3 py-2">{ROLE_TITLE[p.role]}</td>
+                  <td className="px-3 py-2">{p.disabled ? <span className="rounded-sm bg-red/10 px-1.5 py-0.5 text-[11px] text-red">Отключён</span> : <span className="rounded-sm bg-green/15 px-1.5 py-0.5 text-[11px] text-green">Активен</span>}</td>
                   <td className="px-3 py-2 tabular-nums text-muted-foreground">{formatSeen(p.lastSignIn)}</td>
-                  <td className="px-3 py-2 text-right"><Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setResetFor(p)}><KeyRound className="mr-1 size-3" />Задать пароль</Button></td>
+                  <td className="px-3 py-2 text-right">
+                    <div className="flex justify-end gap-1">
+                      {!p.disabled && <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setResetFor(p)}><KeyRound className="mr-1 size-3" />Сброс пароля</Button>}
+                      {p.id !== user.id && <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => toggle(p)}>{p.disabled ? "Включить" : "Отключить"}</Button>}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="border-t px-3 py-2 text-[10px] text-muted-foreground">Пароли хранятся на сервере в зашифрованном виде и не отображаются. Сообщите новый пароль сотруднику лично.</div>
+          <div className="border-t px-3 py-2 text-[10px] text-muted-foreground">Пароль каждый сотрудник задаёт сам по одноразовой ссылке — руководитель его не видит. Отключённый сотрудник не может войти, его записи сохраняются.</div>
         </div>
+        <div className="mt-4 overflow-hidden rounded-sm border bg-card shadow-panel">
+          <div className="border-b px-3 py-2 text-[10px] font-semibold uppercase text-muted-foreground">Действующие одноразовые ссылки · {links.length}</div>
+          {links.length === 0 ? <div className="px-3 py-4 text-center text-xs text-muted-foreground">Нет неиспользованных приглашений и ссылок сброса пароля</div> : (
+            <table className="w-full text-xs">
+              <tbody>
+                {links.map((l) => (
+                  <tr key={l.id} className="border-t first:border-t-0">
+                    <td className="px-3 py-2 font-medium">{l.kind === "invite" ? "Приглашение" : "Сброс пароля"}</td>
+                    <td className="px-3 py-2">{l.kind === "invite" ? `${l.name} · ${l.email}` : people.find((p) => p.id === l.user_id)?.name ?? "—"}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{l.role ? ROLE_TITLE[l.role] : ""}</td>
+                    <td className="px-3 py-2 tabular-nums text-muted-foreground">до {formatSeen(l.expires_at)}</td>
+                    <td className="px-3 py-2 text-right"><Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => revoke(l.id)}>Отозвать</Button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        </>
       ) : <AppSettingsForm labId={labId} onSaved={flash} />}
 
-      <CreateDialog open={creating} onClose={() => setCreating(false)} onDone={async (name) => { setCreating(false); await reload(); flash(`Учётная запись «${name}» создана`); }} />
-      <ResetDialog person={resetFor} onClose={() => setResetFor(null)} onDone={(name) => { setResetFor(null); flash(`Пароль для «${name}» изменён`); }} />
+      <InviteDialog open={creating} onClose={() => setCreating(false)} onCreated={loadLinks} />
+      <ResetLinkDialog person={resetFor} onClose={() => setResetFor(null)} onCreated={loadLinks} />
       {toast && <div className="fixed bottom-10 right-6 z-50 rounded-sm border bg-popover px-4 py-2 text-xs text-popover-foreground shadow-panel">{toast}</div>}
     </AppShell>
   );

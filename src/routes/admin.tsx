@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccess } from "@/lib/roles";
 import { reviewRequest } from "@/lib/portal.functions";
+import { createPasswordResetLinkByLogin } from "@/lib/accounts.functions";
+import { LinkBox, errText } from "@/components/account-dialogs";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -40,6 +42,14 @@ function AdminPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [draft, setDraft] = useState({ title: "", summary: "", url: "", source: "NDT Portal" });
   const [msg, setMsg] = useState<string | null>(null);
+  const resetByLogin = useServerFn(createPasswordResetLinkByLogin);
+  const [resetLogin, setResetLogin] = useState("");
+  const [resetToken, setResetToken] = useState<string | null>(null);
+  const makeReset = async () => {
+    setResetToken(null);
+    try { setResetToken((await resetByLogin({ data: { login: resetLogin } })).token); }
+    catch (err) { setMsg(errText(err)); }
+  };
 
   const load = useCallback(async () => {
     const [r, p] = await Promise.all([
@@ -92,6 +102,17 @@ function AdminPage() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div className="mb-6 rounded-sm border bg-card shadow-panel">
+        <div className="border-b px-3 py-2 text-[10px] font-semibold uppercase text-muted-foreground">Сброс пароля по логину</div>
+        <div className="space-y-3 p-3">
+          <div className="flex max-w-md gap-2">
+            <input aria-label="Логин учётной записи" className={input} placeholder="Логин, например руководителя лаборатории" value={resetLogin} onChange={(e) => setResetLogin(e.target.value)} />
+            <Button size="sm" className="shrink-0" disabled={resetLogin.trim().length < 3} onClick={makeReset}>Создать ссылку</Button>
+          </div>
+          {resetToken && <LinkBox token={resetToken} note="Передайте ссылку владельцу учётной записи: по ней он сам задаст новый пароль. Ссылка одноразовая и действует 24 ч." />}
+        </div>
       </div>
 
       <div className="rounded-sm border bg-card shadow-panel">

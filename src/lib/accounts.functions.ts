@@ -1,52 +1,73 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { inviteSchema, loginSchema, passwordSchema, tokenSchema } from "@/lib/account-links";
 
-export const LOGIN_DOMAIN = "ndt-lab.local";
+// Who may invite, reset or disable whom is decided by the database (create_account_link, set_member_disabled):
+// the caller's own lab is taken from their profile there, never from the request.
 
-async function assertHead(supabase: SupabaseClient<Database>, userId: string): Promise<string> {
-  const { data: me, error } = await supabase.from("profiles").select("lab_id").eq("id", userId).single();
-  const labId = me?.lab_id ?? null;
-  if (error || !labId) throw new Error("Профиль руководителя не привязан к лаборатории");
-  const { data } = await supabase.rpc("has_lab_role", { _user_id: userId, _lab_id: labId, _role: "head" });
-  if (!data) throw new Error("Недостаточно прав: только руководитель ЛНК управляет учётными записями");
-  return labId;
-}
-
-const loginRe = /^[a-z0-9._-]{3,32}$/;
-
-export const createAccount = createServerFn({ method: "POST" })
+export const inviteMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({
-    login: z.string().trim().toLowerCase().regex(loginRe, "Логин: 3–32 латинских символа, цифры, . _ -"),
-    password: z.string().min(8, "Пароль не короче 8 символов").max(72),
-    name: z.string().trim().min(2).max(80),
-    position: z.string().trim().max(120),
-    role: z.enum(["head", "specialist", "auditor"]),
-  }).parse(d))
+  .inputValidator((d) => inviteSchema.parse(d))
   .handler(async ({ data, context }) => {
-    const labId = await assertHead(context.supabase, context.userId);
+    const { createInviteLink } = await import("./account-links.server");
+    return createInviteLink(context.supabase, data);
+  });
+
+export const createPasswordResetLink = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ userId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { createResetLink } = await import("./account-links.server");
+    return createResetLink(context.supabase, data.userId);
+  });
+
+/** Portal admin: reset link for any account by login (for a lab head who lost access). */
+export const createPasswordResetLinkByLogin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ login: loginSchema }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("is_portal_admin", { _user_id: context.userId });
+    if (!isAdmin) throw new Error("Только для администратора портала");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: u, error } = await supabaseAdmin.auth.admin.createUser({ email: `${data.login}@${LOGIN_DOMAIN}`, password: data.password, email_confirm: true });
-    if (error || !u.user) throw new Error(error?.message.includes("already") ? "Такой логин уже существует" : error?.message.includes("weak") || error?.message.includes("pwned") ? "Пароль слишком простой или найден в утечках" : "Не удалось создать учётную запись");
-    const initials = data.name.split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
-    const { error: pe } = await supabaseAdmin.from("profiles").insert({ lab_id: labId, id: u.user.id, login: data.login, name: data.name, position: data.position, initials });
-    if (pe) { await supabaseAdmin.auth.admin.deleteUser(u.user.id); throw new Error("Не удалось сохранить профиль"); }
-    await supabaseAdmin.from("user_roles").insert({ user_id: u.user.id, role: data.role, lab_id: labId });
+    const { data: p } = await supabaseAdmin.from("profiles").select("id").eq("login", data.login).maybeSingle();
+    if (!p) throw new Error("Учётная запись с таким логином не найдена");
+    const { createResetLink } = await import("./account-links.server");
+    return createResetLink(context.supabase, p.id);
+  });
+
+export const setMemberDisabled = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ userId: z.string().uuid(), disabled: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { setMemberDisabled: run } = await import("./account-links.server");
+    await run(context.supabase, supabaseAdmin, data.userId, data.disabled);
     return { ok: true };
   });
 
-export const resetPassword = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ userId: z.string().uuid(), password: z.string().min(8, "Пароль не короче 8 символов").max(72) }).parse(d))
-  .handler(async ({ data, context }) => {
-    const labId = await assertHead(context.supabase, context.userId);
+// Public: the one-time token in the link is the credential.
+
+export const getAccountLink = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ token: tokenSchema }).parse(d))
+  .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: target } = await supabaseAdmin.from("profiles").select("id, lab_id").eq("id", data.userId).maybeSingle();
-    if (!target || target.lab_id !== labId) throw new Error("Сотрудник другой лаборатории");
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.password });
-    if (error) throw new Error(error.message.includes("weak") || error.message.includes("pwned") ? "Пароль слишком простой или найден в утечках" : "Не удалось сменить пароль");
-    return { ok: true };
+    const { readLink } = await import("./account-links.server");
+    return readLink(supabaseAdmin, data.token);
+  });
+
+export const acceptInvite = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ token: tokenSchema, login: loginSchema, password: passwordSchema }).parse(d))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { acceptInvite: run } = await import("./account-links.server");
+    return run(supabaseAdmin, data);
+  });
+
+export const completePasswordReset = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ token: tokenSchema, password: passwordSchema }).parse(d))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { completeReset } = await import("./account-links.server");
+    return completeReset(supabaseAdmin, data);
   });

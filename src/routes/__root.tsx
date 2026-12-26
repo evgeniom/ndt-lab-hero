@@ -117,7 +117,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const isPublic = useRouterState({ select: (st) => st.location.pathname === "/" });
+  const isPublic = useRouterState({ select: (st) => st.location.pathname === "/" || st.location.pathname === "/account-link" });
 
   return (
     <QueryClientProvider client={queryClient}>

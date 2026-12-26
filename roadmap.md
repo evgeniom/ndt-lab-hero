@@ -5,5 +5,9 @@
 - [x] Phase 2: lab registration with portal-admin approval
 - [x] Settings readable by all staff of the lab (not only head)
 - [x] Phase 3: separate data per lab (equipment, tests, audits, CAPA, tasks in DB)
+- [x] P0 isolation: lab_id protection, per-lab settings and roles, minimal grants, isolation tests
+- [x] P0 accounts: one-time invitation links, password reset by link, disabling staff, test passwords replaced
+- [ ] Email delivery of invitations and reset links (waits on the owner's sender domain; links are copied by hand until then)
+- [ ] Owner decision: replace the portal admin's own password; replace demo equipment with fictional data
 - [ ] Phase 4: equipment import (.xlsx/.csv) in Settings
 - [ ] Phase 5: translate working area into 6 languages

@@ -14,6 +14,66 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_links: {
+        Row: {
+          created_at: string
+          created_by: string
+          email: string
+          expires_at: string
+          id: string
+          kind: string
+          lab_id: string
+          name: string
+          position: string
+          revoked_at: string | null
+          role: Database["public"]["Enums"]["app_role"] | null
+          token_hash: string
+          used_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          email?: string
+          expires_at: string
+          id?: string
+          kind: string
+          lab_id: string
+          name?: string
+          position?: string
+          revoked_at?: string | null
+          role?: Database["public"]["Enums"]["app_role"] | null
+          token_hash: string
+          used_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          kind?: string
+          lab_id?: string
+          name?: string
+          position?: string
+          revoked_at?: string | null
+          role?: Database["public"]["Enums"]["app_role"] | null
+          token_hash?: string
+          used_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_links_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: false
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_settings: {
         Row: {
           data: NonNullable<Json>
@@ -235,6 +295,8 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          disabled_at: string | null
+          disabled_by: string | null
           id: string
           initials: string
           lab_id: string | null
@@ -247,6 +309,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          disabled_at?: string | null
+          disabled_by?: string | null
           id: string
           initials?: string
           lab_id?: string | null
@@ -258,6 +322,8 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          disabled_at?: string | null
+          disabled_by?: string | null
           id?: string
           initials?: string
           lab_id?: string | null
@@ -323,6 +389,43 @@ export type Database = {
         Args: { _kind: string; _lab_id: string; _user_id: string }
         Returns: boolean
       }
+      claim_account_link: {
+        Args: { _kind: string; _token_hash: string }
+        Returns: {
+          created_at: string
+          created_by: string
+          email: string
+          expires_at: string
+          id: string
+          kind: string
+          lab_id: string
+          name: string
+          position: string
+          revoked_at: string | null
+          role: Database["public"]["Enums"]["app_role"] | null
+          token_hash: string
+          used_at: string | null
+          user_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "account_links"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      create_account_link: {
+        Args: {
+          _email?: string
+          _kind: string
+          _name?: string
+          _position?: string
+          _role?: Database["public"]["Enums"]["app_role"]
+          _token_hash: string
+          _user_id?: string
+        }
+        Returns: string
+      }
       has_lab_role: {
         Args: {
           _lab_id: string
@@ -339,6 +442,11 @@ export type Database = {
         Returns: boolean
       }
       is_portal_admin: { Args: { _user_id: string }; Returns: boolean }
+      revoke_account_link: { Args: { _id: string }; Returns: undefined }
+      set_member_disabled: {
+        Args: { _disabled: boolean; _user_id: string }
+        Returns: undefined
+      }
       transfer_user_lab: {
         Args: { _lab_id: string; _user_id: string }
         Returns: undefined

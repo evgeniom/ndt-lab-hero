@@ -1,78 +1,106 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
+import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { createAccount, resetPassword } from "@/lib/accounts.functions";
+import { INVITE_TTL_DAYS, RESET_TTL_HOURS, linkUrl } from "@/lib/account-links";
+import { createPasswordResetLink, inviteMember } from "@/lib/accounts.functions";
 import { ROLE_TITLE, type Person, type Role } from "@/lib/roles";
 
 const ROLES: Role[] = ["head", "specialist", "auditor"];
 const input = "h-8 w-full rounded-sm border bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-ring";
 
-export function genPassword() {
-  const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-  const r = new Uint32Array(10); crypto.getRandomValues(r);
-  return Array.from(r, (n) => a[n % a.length]).join("").replace(/^(.{3})(.{4})/, "$1-$2-") + "!";
-}
-
-function errText(e: unknown) {
+export function errText(e: unknown) {
   const m = e instanceof Error ? e.message : String(e);
   try { const j = JSON.parse(m) as { message?: string }[]; if (Array.isArray(j) && j[0]?.message) return j[0].message; } catch { /* plain */ }
   return m || "Ошибка";
 }
 
-export function CreateDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (name: string) => void }) {
-  const create = useServerFn(createAccount);
-  const [f, setF] = useState({ name: "", position: "", login: "", password: "", role: "specialist" as Role });
+export function LinkBox({ token, note }: { token: string; note: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = linkUrl(window.location.origin, token);
+  return (
+    <div className="space-y-2 text-xs">
+      <div className="flex gap-2">
+        <input aria-label="Одноразовая ссылка" readOnly className={`${input} font-mono`} value={url} onFocus={(e) => e.currentTarget.select()} />
+        <Button type="button" size="sm" className="h-8 shrink-0" onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true); }}>
+          {copied ? <Check className="mr-1 size-3.5" /> : <Copy className="mr-1 size-3.5" />}{copied ? "Скопировано" : "Копировать"}
+        </Button>
+      </div>
+      <p className="text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
+const EMPTY = { name: "", position: "", email: "", role: "specialist" as Role };
+
+export function InviteDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
+  const invite = useServerFn(inviteMember);
+  const [f, setF] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const close = () => { setF(EMPTY); setToken(null); setError(null); onClose(); };
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError(null);
-    try { await create({ data: f }); onDone(f.name); setF({ name: "", position: "", login: "", password: "", role: "specialist" }); }
+    try { const r = await invite({ data: f }); setToken(r.token); onCreated(); }
     catch (err) { setError(errText(err)); }
     finally { setBusy(false); }
   };
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && close()}>
       <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>Новая учётная запись</DialogTitle></DialogHeader>
-        <form onSubmit={submit} className="space-y-2 text-xs">
-          <label className="block"><span className="mb-1 block font-medium">ФИО</span><input className={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Смирнов О.Л." /></label>
-          <label className="block"><span className="mb-1 block font-medium">Должность / аттестация</span><input className={input} value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })} placeholder="Дефектоскопист МПК, II ур." /></label>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block"><span className="mb-1 block font-medium">Логин</span><input className={input} value={f.login} onChange={(e) => setF({ ...f, login: e.target.value })} placeholder="smirnov" /></label>
-            <label className="block"><span className="mb-1 block font-medium">Пароль</span><input className={input} type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} placeholder="не менее 8 символов" /></label>
+        <DialogHeader><DialogTitle>{token ? `Приглашение для ${f.name}` : "Пригласить сотрудника"}</DialogTitle></DialogHeader>
+        {token ? (
+          <div className="space-y-3">
+            <LinkBox token={token} note={`Письмо автоматически не отправляется: перешлите эту ссылку сотруднику на ${f.email}. Ссылка одноразовая и действует ${INVITE_TTL_DAYS} дней. Повторно она не показывается — скопируйте её сейчас. Логин и пароль сотрудник задаст сам.`} />
+            <div className="flex justify-end"><Button type="button" size="sm" onClick={close}>Готово</Button></div>
           </div>
-          <label className="block"><span className="mb-1 block font-medium">Роль</span>
-            <select className={input} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_TITLE[r]}</option>)}</select></label>
-          {error && <div className="rounded-sm border border-red/40 bg-red/8 px-2 py-1.5 text-red">{error}</div>}
-          <div className="flex justify-end gap-2 pt-1"><Button type="button" size="sm" variant="outline" onClick={onClose}>Отмена</Button><Button type="submit" size="sm" disabled={busy}>Создать</Button></div>
-        </form>
+        ) : (
+          <form onSubmit={submit} className="space-y-2 text-xs">
+            <label className="block"><span className="mb-1 block font-medium">ФИО</span><input className={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Смирнов О.Л." /></label>
+            <label className="block"><span className="mb-1 block font-medium">Должность / аттестация</span><input className={input} value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })} placeholder="Дефектоскопист МПК, II ур." /></label>
+            <label className="block"><span className="mb-1 block font-medium">Email сотрудника</span><input className={input} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="smirnov@example.com" /></label>
+            <label className="block"><span className="mb-1 block font-medium">Роль</span>
+              <select className={input} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_TITLE[r]}</option>)}</select></label>
+            {error && <div className="rounded-sm border border-red/40 bg-red/8 px-2 py-1.5 text-red">{error}</div>}
+            <div className="flex justify-end gap-2 pt-1"><Button type="button" size="sm" variant="outline" onClick={close}>Отмена</Button><Button type="submit" size="sm" disabled={busy || f.name.trim().length < 2 || !f.email.includes("@")}>Создать приглашение</Button></div>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );
 }
 
-export function ResetDialog({ person, onClose, onDone }: { person: Person | null; onClose: () => void; onDone: (name: string) => void }) {
-  const reset = useServerFn(resetPassword);
-  const [pw, setPw] = useState("");
+export function ResetLinkDialog({ person, onClose, onCreated }: { person: Person | null; onClose: () => void; onCreated: () => void }) {
+  const create = useServerFn(createPasswordResetLink);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault(); if (!person) return; setBusy(true); setError(null);
-    try { await reset({ data: { userId: person.id, password: pw } }); setPw(""); onDone(person.name); }
+  const [token, setToken] = useState<string | null>(null);
+  const close = () => { setToken(null); setError(null); onClose(); };
+  const make = async () => {
+    if (!person) return;
+    setBusy(true); setError(null);
+    try { const r = await create({ data: { userId: person.id } }); setToken(r.token); onCreated(); }
     catch (err) { setError(errText(err)); }
     finally { setBusy(false); }
   };
   return (
-    <Dialog open={!!person} onOpenChange={(o) => { if (!o) { setPw(""); setError(null); onClose(); } }}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader><DialogTitle>Смена пароля · {person?.name}</DialogTitle></DialogHeader>
-        <form onSubmit={submit} className="space-y-2 text-xs">
+    <Dialog open={!!person} onOpenChange={(o) => !o && close()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>Сброс пароля · {person?.name}</DialogTitle></DialogHeader>
+        <div className="space-y-3 text-xs">
           <div className="text-muted-foreground">Логин: <span className="font-mono">{person?.login}</span></div>
-          <input className={input} type="text" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Новый пароль (не менее 8 символов)" />
+          {token ? (
+            <LinkBox token={token} note={`Передайте ссылку сотруднику: по ней он сам задаст новый пароль, вы его не узнаете. Ссылка одноразовая и действует ${RESET_TTL_HOURS} ч; прежние ссылки сброса для этого сотрудника отменены. Старый пароль работает, пока сотрудник не задаст новый.`} />
+          ) : (
+            <p>Будет создана одноразовая ссылка. Сотрудник откроет её и сам задаст новый пароль.</p>
+          )}
           {error && <div className="rounded-sm border border-red/40 bg-red/8 px-2 py-1.5 text-red">{error}</div>}
-          <div className="flex justify-end gap-2"><Button type="button" size="sm" variant="outline" onClick={onClose}>Отмена</Button><Button type="submit" size="sm" disabled={busy || pw.length < 8}>Сохранить</Button></div>
-        </form>
+          <div className="flex justify-end gap-2">
+            {token ? <Button type="button" size="sm" onClick={close}>Готово</Button> : <><Button type="button" size="sm" variant="outline" onClick={close}>Отмена</Button><Button type="button" size="sm" disabled={busy} onClick={make}>Создать ссылку</Button></>}
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );

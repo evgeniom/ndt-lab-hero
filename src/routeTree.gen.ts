@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccessRouteImport } from './routes/access'
+import { Route as AccountLinkRouteImport } from './routes/account-link'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as EquipmentRouteImport } from './routes/equipment'
@@ -26,6 +27,11 @@ const IndexRoute = IndexRouteImport.update({
 const AccessRoute = AccessRouteImport.update({
   id: '/access',
   path: '/access',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountLinkRoute = AccountLinkRouteImport.update({
+  id: '/account-link',
+  path: '/account-link',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -62,6 +68,7 @@ const TestsRoute = TestsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/access': typeof AccessRoute
+  '/account-link': typeof AccountLinkRoute
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
   '/equipment': typeof EquipmentRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/access': typeof AccessRoute
+  '/account-link': typeof AccountLinkRoute
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
   '/equipment': typeof EquipmentRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/access': typeof AccessRoute
+  '/account-link': typeof AccountLinkRoute
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
   '/equipment': typeof EquipmentRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/access'
+    | '/account-link'
     | '/admin'
     | '/app'
     | '/equipment'
@@ -105,6 +115,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/access'
+    | '/account-link'
     | '/admin'
     | '/app'
     | '/equipment'
@@ -115,6 +126,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/access'
+    | '/account-link'
     | '/admin'
     | '/app'
     | '/equipment'
@@ -126,6 +138,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccessRoute: typeof AccessRoute
+  AccountLinkRoute: typeof AccountLinkRoute
   AdminRoute: typeof AdminRoute
   AppRoute: typeof AppRoute
   EquipmentRoute: typeof EquipmentRoute
@@ -148,6 +161,13 @@ declare module '@tanstack/react-router' {
       path: '/access'
       fullPath: '/access'
       preLoaderRoute: typeof AccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account-link': {
+      id: '/account-link'
+      path: '/account-link'
+      fullPath: '/account-link'
+      preLoaderRoute: typeof AccountLinkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -198,6 +218,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccessRoute: AccessRoute,
+  AccountLinkRoute: AccountLinkRoute,
   AdminRoute: AdminRoute,
   AppRoute: AppRoute,
   EquipmentRoute: EquipmentRoute,

@@ -1,0 +1,112 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState, type FormEvent } from "react";
+import { FlaskConical, Loader2 } from "lucide-react";
+import { LINK_ERROR_TEXT, loginSchema, tokenSchema, type LinkInfo } from "@/lib/account-links";
+import { acceptInvite, completePasswordReset, getAccountLink } from "@/lib/accounts.functions";
+import { ROLE_TITLE } from "@/lib/roles";
+
+export const Route = createFileRoute("/account-link")({
+  head: () => ({
+    meta: [
+      { title: "Доступ к лаборатории — NDT Control" },
+      { name: "description", content: "Принятие приглашения в лабораторию или установка нового пароля по одноразовой ссылке." },
+      { property: "og:title", content: "Доступ к лаборатории — NDT Control" },
+      { property: "og:description", content: "Одноразовая ссылка для входа в рабочее пространство лаборатории НК." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: AccountLinkPage,
+});
+
+const field = "h-9 w-full rounded-sm border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring";
+
+function AccountLinkPage() {
+  const read = useServerFn(getAccountLink);
+  const accept = useServerFn(acceptInvite);
+  const reset = useServerFn(completePasswordReset);
+  const [token, setToken] = useState("");
+  const [info, setInfo] = useState<LinkInfo | null | undefined>(undefined);
+  const [login, setLogin] = useState("");
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [doneLogin, setDoneLogin] = useState<string | null>(null);
+
+  useEffect(() => {
+    const t = window.location.hash.slice(1);
+    // The secret stays out of the address bar and history once it is read.
+    window.history.replaceState(null, "", window.location.pathname);
+    if (!tokenSchema.safeParse(t).success) { setInfo(null); return; }
+    setToken(t);
+    read({ data: { token: t } }).then(setInfo, () => setInfo(null));
+  }, [read]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!info) return;
+    if (password.length < 8) { setError("Пароль не короче 8 символов"); return; }
+    if (password !== repeat) { setError("Пароли не совпадают"); return; }
+    const parsed = info.kind === "invite" ? loginSchema.safeParse(login) : null;
+    if (parsed && !parsed.success) { setError("Логин: 3–32 латинских символа, цифры, . _ -"); return; }
+    setBusy(true); setError(null);
+    try {
+      const res = parsed?.success
+        ? await accept({ data: { token, login: parsed.data, password } })
+        : await reset({ data: { token, password } });
+      if (res.ok) setDoneLogin(res.login);
+      else { setError(LINK_ERROR_TEXT[res.error]); if (res.error === "invalid_link") setInfo(null); }
+    } catch { setError(LINK_ERROR_TEXT.failed); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div className="grid min-h-screen place-items-center bg-muted/30 px-4">
+      <div className="w-full max-w-[380px] rounded-sm border bg-card p-6 shadow-panel">
+        <div className="mb-5 flex items-center gap-3">
+          <div className="grid size-10 place-items-center rounded-sm bg-primary text-primary-foreground"><FlaskConical className="size-5" /></div>
+          <div><div className="text-sm font-bold tracking-wide">NDT CONTROL</div><div className="text-[10px] text-muted-foreground">{info?.labName || "Рабочее пространство лаборатории НК"}</div></div>
+        </div>
+        {doneLogin ? (
+          <div>
+            <h1 className="mb-1 text-base font-semibold">Готово</h1>
+            <p className="mb-4 text-xs text-muted-foreground">{info?.kind === "invite" ? "Учётная запись создана." : "Новый пароль сохранён."} Ваш логин: <span className="font-mono text-foreground">{doneLogin}</span></p>
+            <a href="/app" className="flex h-9 w-full items-center justify-center rounded-sm bg-primary text-sm font-medium text-primary-foreground">Войти</a>
+          </div>
+        ) : info === undefined ? (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-4 animate-spin" />Проверяем ссылку…</div>
+        ) : info === null ? (
+          <div>
+            <h1 className="mb-1 text-base font-semibold">Ссылка недействительна</h1>
+            <p className="mb-4 text-xs text-muted-foreground">{error ?? LINK_ERROR_TEXT.invalid_link}</p>
+            <a href="/app" className="block text-center text-xs text-muted-foreground underline">Ко входу</a>
+          </div>
+        ) : (
+          <form onSubmit={submit}>
+            <h1 className="mb-1 text-base font-semibold">{info.kind === "invite" ? "Приглашение в лабораторию" : "Новый пароль"}</h1>
+            <p className="mb-4 text-xs text-muted-foreground">
+              {info.kind === "invite"
+                ? <>{info.name}, вас приглашают в «{info.labName}»{info.role && <> с ролью «{ROLE_TITLE[info.role]}»</>}. Придумайте логин и пароль.</>
+                : <>{info.name}, задайте новый пароль для логина <span className="font-mono text-foreground">{info.login}</span>.</>}
+            </p>
+            {info.kind === "invite" && (
+              <label className="mb-3 block text-xs"><span className="mb-1 block font-medium">Логин</span>
+                <input autoFocus autoComplete="username" className={field} value={login} onChange={(e) => setLogin(e.target.value)} placeholder="например, smirnov" /></label>
+            )}
+            <label className="mb-3 block text-xs"><span className="mb-1 block font-medium">Пароль</span>
+              <input type="password" autoComplete="new-password" className={field} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="не менее 8 символов" /></label>
+            <label className="mb-4 block text-xs"><span className="mb-1 block font-medium">Пароль ещё раз</span>
+              <input type="password" autoComplete="new-password" className={field} value={repeat} onChange={(e) => setRepeat(e.target.value)} /></label>
+            {error && <div role="alert" className="mb-3 rounded-sm border border-red/40 bg-red/8 px-3 py-2 text-xs text-red">{error}</div>}
+            <button type="submit" disabled={busy} className="flex h-9 w-full items-center justify-center gap-2 rounded-sm bg-primary text-sm font-medium text-primary-foreground disabled:opacity-60">
+              {busy && <Loader2 className="size-4 animate-spin" />}{info.kind === "invite" ? "Создать учётную запись" : "Сохранить пароль"}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { FlaskConical, Loader2, LogIn } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { LOGIN_DOMAIN } from "@/lib/accounts.functions";
+import { LOGIN_DOMAIN } from "@/lib/account-links";
 
 export type Role = "head" | "specialist" | "auditor";
 
@@ -39,7 +39,7 @@ export const PERM_TITLE: Record<Perm, string> = {
   "equipment.calibrate": "Регистрация поверок и калибровок",
   "docs.view": "Просмотр документов и паспортов",
   "docs.export": "Выгрузка протоколов и реестров",
-  "roles.manage": "Управление ролями, логинами и паролями",
+  "roles.manage": "Управление ролями и учётными записями",
 };
 
 export const PERMS: Perm[] = Object.keys(PERM_TITLE) as Perm[];
@@ -52,8 +52,12 @@ export const ROLE_PERMS: Record<Role, Perm[]> = {
 
 export type Person = {
   id: string; login: string; name: string; position: string; role: Role; initials: string;
-  lastSignIn: string | null; lastSeen: string | null; online: boolean;
+  lastSignIn: string | null; lastSeen: string | null; online: boolean; disabled: boolean;
 };
+
+const DISABLED_TEXT = "Учётная запись отключена руководителем лаборатории";
+/** Shown once on the login screen after a disabled user is signed out. */
+let loginNotice: string | null = null;
 
 const ONLINE_MS = 2 * 60 * 1000;
 const HEARTBEAT_MS = 45 * 1000;
@@ -103,6 +107,7 @@ export function RolesProvider({ children }: { children: ReactNode }) {
       supabase.from("user_roles").select("user_id, role"),
     ]);
     const mine = (profiles ?? []).find((p) => p.id === uid) ?? null;
+    if (mine?.disabled_at) { loginNotice = DISABLED_TEXT; await supabase.auth.signOut(); return; }
     const labId = mine?.lab_id ?? null;
     if (labId) {
       const { data: l } = await supabase.from("labs").select("is_demo,lab_name,accreditation_number").eq("id", labId).maybeSingle();
@@ -115,7 +120,8 @@ export function RolesProvider({ children }: { children: ReactNode }) {
       id: p.id, login: p.login, name: p.name, position: p.position, initials: p.initials,
       role: roleOf.get(p.id) ?? "specialist",
       lastSignIn: p.last_sign_in_at, lastSeen: p.last_seen_at,
-      online: !!p.last_seen_at && t - new Date(p.last_seen_at).getTime() < ONLINE_MS,
+      online: !p.disabled_at && !!p.last_seen_at && t - new Date(p.last_seen_at).getTime() < ONLINE_MS,
+      disabled: !!p.disabled_at,
     })));
   }, []);
 
@@ -272,13 +278,16 @@ function LoginScreen({ noProfile }: { noProfile: boolean }) {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(noProfile ? "Заявка лаборатории ещё на рассмотрении или учётная запись не привязана к лаборатории" : null);
+  const [error, setError] = useState<string | null>(() => {
+    const notice = loginNotice; loginNotice = null;
+    return notice ?? (noProfile ? "Заявка лаборатории ещё на рассмотрении или учётная запись не привязана к лаборатории" : null);
+  });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true); setError(null);
     const { data, error: err } = await supabase.auth.signInWithPassword({ email: `${login.trim().toLowerCase()}@${LOGIN_DOMAIN}`, password });
-    if (err || !data.user) { setError("Неверный логин или пароль"); setBusy(false); return; }
+    if (err || !data.user) { setError(err?.message.toLowerCase().includes("banned") ? DISABLED_TEXT : "Неверный логин или пароль"); setBusy(false); return; }
     await supabase.from("profiles").update({ last_sign_in_at: new Date().toISOString(), last_seen_at: new Date().toISOString() }).eq("id", data.user.id);
     setBusy(false);
   };
@@ -291,7 +300,7 @@ function LoginScreen({ noProfile }: { noProfile: boolean }) {
           <div><div className="text-sm font-bold tracking-wide">NDT CONTROL</div><div className="text-[10px] text-muted-foreground">ЛАБОРАТОРИЯ НК · ЛНК-017</div></div>
         </div>
         <h1 className="mb-1 text-base font-semibold">Вход в систему</h1>
-        <p className="mb-4 text-xs text-muted-foreground">Используйте логин и пароль, выданные руководителем лаборатории.</p>
+        <p className="mb-4 text-xs text-muted-foreground">Логин и пароль вы задаёте сами по ссылке-приглашению от руководителя лаборатории.</p>
         <label className="mb-3 block text-xs"><span className="mb-1 block font-medium">Логин</span>
           <input autoFocus autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} className="h-9 w-full rounded-sm border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" placeholder="например, ivanov" /></label>
         <label className="mb-4 block text-xs"><span className="mb-1 block font-medium">Пароль</span>
@@ -300,6 +309,7 @@ function LoginScreen({ noProfile }: { noProfile: boolean }) {
         <button type="submit" disabled={busy || !login || !password} className="flex h-9 w-full items-center justify-center gap-2 rounded-sm bg-primary text-sm font-medium text-primary-foreground disabled:opacity-60">
           {busy ? <Loader2 className="size-4 animate-spin" /> : <LogIn className="size-4" />}Войти
         </button>
+        <p className="mt-3 text-center text-[11px] text-muted-foreground">Забыли пароль? Попросите руководителя лаборатории выдать одноразовую ссылку для сброса — новый пароль вы зададите сами.</p>
         <a href="/" className="mt-3 block text-center text-xs text-muted-foreground underline">← NDT Portal</a>
         {noProfile && <button type="button" onClick={() => supabase.auth.signOut()} className="mt-2 w-full text-xs text-muted-foreground underline">Выйти</button>}
       </form>
