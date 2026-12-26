@@ -123,6 +123,260 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          lab_id: string
+          new_values: Json | null
+          old_values: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          lab_id: string
+          new_values?: Json | null
+          old_values?: Json | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          lab_id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: false
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calibrations: {
+        Row: {
+          calibrated_on: string
+          calibration_type: string
+          certificate_number: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          equipment_id: string
+          id: string
+          lab_id: string
+          legacy_id: string | null
+          next_due_on: string | null
+          organization: string
+          result: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          calibrated_on: string
+          calibration_type?: string
+          certificate_number?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          equipment_id: string
+          id?: string
+          lab_id: string
+          legacy_id?: string | null
+          next_due_on?: string | null
+          organization?: string
+          result?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          calibrated_on?: string
+          calibration_type?: string
+          certificate_number?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          equipment_id?: string
+          id?: string
+          lab_id?: string
+          legacy_id?: string | null
+          next_due_on?: string | null
+          organization?: string
+          result?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calibrations_equipment_same_lab"
+            columns: ["equipment_id", "lab_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
+            referencedColumns: ["id", "lab_id"]
+          },
+          {
+            foreignKeyName: "calibrations_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: false
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      certificates: {
+        Row: {
+          certificate_number: string
+          certification_body: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          expires_on: string
+          id: string
+          issued_on: string
+          lab_id: string
+          level: number
+          method: string
+          personnel_id: string
+          sector: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          certificate_number: string
+          certification_body?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          expires_on: string
+          id?: string
+          issued_on: string
+          lab_id: string
+          level: number
+          method: string
+          personnel_id: string
+          sector?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          certificate_number?: string
+          certification_body?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          expires_on?: string
+          id?: string
+          issued_on?: string
+          lab_id?: string
+          level?: number
+          method?: string
+          personnel_id?: string
+          sector?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificates_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: false
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "certificates_personnel_same_lab"
+            columns: ["personnel_id", "lab_id"]
+            isOneToOne: false
+            referencedRelation: "personnel"
+            referencedColumns: ["id", "lab_id"]
+          },
+        ]
+      }
+      equipment: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          details: NonNullable<Json>
+          equipment_type: string
+          id: string
+          inventory_number: string
+          lab_id: string
+          legacy_id: string | null
+          location: string
+          method: string | null
+          model: string
+          name: string
+          serial_number: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          details?: NonNullable<Json>
+          equipment_type?: string
+          id?: string
+          inventory_number?: string
+          lab_id: string
+          legacy_id?: string | null
+          location?: string
+          method?: string | null
+          model?: string
+          name: string
+          serial_number?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          details?: NonNullable<Json>
+          equipment_type?: string
+          id?: string
+          inventory_number?: string
+          lab_id?: string
+          legacy_id?: string | null
+          location?: string
+          method?: string | null
+          model?: string
+          name?: string
+          serial_number?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: false
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lab_data: {
         Row: {
           items: NonNullable<Json>
@@ -306,6 +560,61 @@ export type Database = {
         }
         Relationships: []
       }
+      personnel: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          full_name: string
+          id: string
+          lab_id: string
+          position: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          full_name: string
+          id?: string
+          lab_id: string
+          position?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          full_name?: string
+          id?: string
+          lab_id?: string
+          position?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personnel_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: false
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personnel_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_admins: {
         Row: {
           user_id: string
@@ -367,6 +676,237 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "labs"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      protocols: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          content: NonNullable<Json>
+          correction_reason: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          lab_id: string
+          legacy_id: string | null
+          previous_version_id: string | null
+          protocol_number: string
+          status: string
+          test_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          content?: NonNullable<Json>
+          correction_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          lab_id: string
+          legacy_id?: string | null
+          previous_version_id?: string | null
+          protocol_number: string
+          status?: string
+          test_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          content?: NonNullable<Json>
+          correction_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          lab_id?: string
+          legacy_id?: string | null
+          previous_version_id?: string | null
+          protocol_number?: string
+          status?: string
+          test_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "protocols_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: false
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "protocols_previous_same_lab"
+            columns: ["previous_version_id", "lab_id"]
+            isOneToOne: false
+            referencedRelation: "protocols"
+            referencedColumns: ["id", "lab_id"]
+          },
+          {
+            foreignKeyName: "protocols_test_same_lab"
+            columns: ["test_id", "lab_id"]
+            isOneToOne: false
+            referencedRelation: "tests"
+            referencedColumns: ["id", "lab_id"]
+          },
+        ]
+      }
+      reminders: {
+        Row: {
+          calibration_id: string | null
+          certificate_id: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          kind: string
+          lab_id: string
+          remind_on: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          calibration_id?: string | null
+          certificate_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          kind: string
+          lab_id: string
+          remind_on: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          calibration_id?: string | null
+          certificate_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          kind?: string
+          lab_id?: string
+          remind_on?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminders_calibration_same_lab"
+            columns: ["calibration_id", "lab_id"]
+            isOneToOne: false
+            referencedRelation: "calibrations"
+            referencedColumns: ["id", "lab_id"]
+          },
+          {
+            foreignKeyName: "reminders_certificate_same_lab"
+            columns: ["certificate_id", "lab_id"]
+            isOneToOne: false
+            referencedRelation: "certificates"
+            referencedColumns: ["id", "lab_id"]
+          },
+          {
+            foreignKeyName: "reminders_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: false
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tests: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          details: NonNullable<Json>
+          equipment_id: string | null
+          id: string
+          lab_id: string
+          legacy_id: string | null
+          method: string
+          object: string
+          personnel_id: string | null
+          result: string | null
+          status: string
+          tested_on: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          details?: NonNullable<Json>
+          equipment_id?: string | null
+          id?: string
+          lab_id: string
+          legacy_id?: string | null
+          method: string
+          object: string
+          personnel_id?: string | null
+          result?: string | null
+          status?: string
+          tested_on: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          details?: NonNullable<Json>
+          equipment_id?: string | null
+          id?: string
+          lab_id?: string
+          legacy_id?: string | null
+          method?: string
+          object?: string
+          personnel_id?: string | null
+          result?: string | null
+          status?: string
+          tested_on?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tests_equipment_same_lab"
+            columns: ["equipment_id", "lab_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
+            referencedColumns: ["id", "lab_id"]
+          },
+          {
+            foreignKeyName: "tests_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: false
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tests_personnel_same_lab"
+            columns: ["personnel_id", "lab_id"]
+            isOneToOne: false
+            referencedRelation: "personnel"
+            referencedColumns: ["id", "lab_id"]
           },
         ]
       }
@@ -468,7 +1008,9 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_lab_data: { Args: { _lab_id: string }; Returns: Json }
       is_portal_admin: { Args: { _user_id: string }; Returns: boolean }
+      member_lab_id: { Args: Record<PropertyKey, never>; Returns: string }
       revoke_account_link: { Args: { _id: string }; Returns: undefined }
       session_is_live: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_member_disabled: {
@@ -480,6 +1022,7 @@ export type Database = {
         Returns: undefined
       }
       user_lab_id: { Args: { _user_id: string }; Returns: string }
+      writer_lab_id: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       app_role: "head" | "specialist" | "auditor"

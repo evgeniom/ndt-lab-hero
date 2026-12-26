@@ -8,6 +8,8 @@
 - [x] P0 isolation: lab_id protection, per-lab settings and roles, minimal grants, isolation tests
 - [x] P0 accounts: one-time invitation links, password reset by link, disabling staff, test passwords replaced
 - [x] Portal admin resets own password by a one-time link from /admin; a reset closes earlier sessions
+- [x] P0 MVP row tables: equipment, calibrations, personnel, certificates, tests, protocols, reminders, audit log; frozen approved protocols; tests
+- [ ] Switch workspace screens (equipment, tests, dashboard) from lab_data blocks to the row tables, then close lab_data for writing (quality/CAPA and tasks have no row tables yet)
 - [ ] Email delivery of invitations and reset links (waits on the owner's sender domain; links are copied by hand until then)
 - [ ] Owner decision: replace the portal admin's own password; replace demo equipment with fictional data
 - [ ] Phase 4: equipment import (.xlsx/.csv) in Settings
