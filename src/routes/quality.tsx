@@ -61,7 +61,17 @@ const input = "h-8 w-full rounded-sm border bg-background px-2 text-xs";
 function QualityPage() {
   const { user, can } = useAccess();
   const manage = user.role === "head" || user.role === "auditor";
-  const [s, setS] = useLabData<State>("quality", EMPTY);
+  const [stored, setS] = useLabData<State>("quality", EMPTY);
+  // A stored block may lack a list (older or seeded data): fall back to the empty one, keeping saved ticks.
+  const s = useMemo<State>(() => {
+    const v = (stored && typeof stored === "object" ? stored : {}) as Partial<State>;
+    return {
+      audits: Array.isArray(v.audits) ? v.audits : EMPTY.audits,
+      ncs: Array.isArray(v.ncs) ? v.ncs : EMPTY.ncs,
+      docs: Array.isArray(v.docs) ? v.docs : EMPTY.docs,
+      reqs: Array.isArray(v.reqs) && v.reqs.length ? v.reqs : EMPTY.reqs,
+    };
+  }, [stored]);
   const [tab, setTab] = useState<"audits" | "ncs" | "docs" | "reqs">("audits");
   const [toast, setToast] = useState<string | null>(null);
   const [openNc, setOpenNc] = useState<string | null>(null);

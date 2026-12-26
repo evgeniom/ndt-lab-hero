@@ -26,6 +26,8 @@ const FK = "23503";
 const NOT_NULL = "23502";
 const UNIQUE = "23505";
 const ROW_TABLES = ["equipment", "calibrations", "personnel", "certificates", "tests", "protocols", "reminders"] as const;
+/** Tables staff write directly; reminders are written only by database functions. */
+const WRITE_TABLES = ["equipment", "calibrations", "personnel", "certificates", "tests", "protocols"] as const;
 const ALL_TABLES = [...ROW_TABLES, "audit_log"] as const;
 
 function client(key: string): Db {
@@ -105,7 +107,9 @@ describe.skipIf(!enabled)("P0: MVP row tables", () => {
     const cert = await ins(who, "certificates", { lab_id, personnel_id: per["id"], method: "VT", level: 2, sector: "Welds", certificate_number: `EN-${l}`, issued_on: "2025-03-01", expires_on: "2030-03-01", certification_body: "Cert Body" });
     const test = await ins(who, "tests", { lab_id, method: "VT", object: `Weld ${l}`, tested_on: "2026-05-05", personnel_id: per["id"], equipment_id: eq["id"], result: "accept" });
     const prot = await ins(who, "protocols", { lab_id, test_id: test["id"], protocol_number: `SEED-${l}`, content: { note: l } });
-    const rem = await ins(who, "reminders", { lab_id, kind: "calibration", calibration_id: cal["id"], remind_on: "2026-12-10" });
+    const made = await admin.from("reminders").insert({ lab_id, kind: "calibration", calibration_id: cal["id"], remind_on: "2026-12-10" }).select().single();
+    if (made.error) throw new Error(`reminder: ${made.error.message}`);
+    const rem = made.data as Row;
     seed[l] = { equipment: eq["id"], calibrations: cal["id"], personnel: per["id"], certificates: cert["id"], tests: test["id"], protocols: prot["id"], reminders: rem["id"], calibration_free: cal2["id"] };
   }
 
@@ -176,13 +180,13 @@ describe.skipIf(!enabled)("P0: MVP row tables", () => {
   });
 
   describe.each(["aHead", "aSpec"])("%s cannot write into lab B", (who) => {
-    it.each(ROW_TABLES)("%s: insert and update refused, lab B row untouched", async (t) => {
+    it.each(WRITE_TABLES)("%s: insert and update refused, lab B row untouched", async (t) => {
       const before = one(await admin.from(t).select("*").eq("id", seed.B[t]!));
       expectCode(await user(who).from(t).insert(validRow(t, "B")), DENIED);
       expect(rows(await user(who).from(t).update({ deleted_at: new Date().toISOString() }).eq("id", seed.B[t]!).select("id"))).toEqual([]);
       expect(one(await admin.from(t).select("*").eq("id", seed.B[t]!))).toEqual(before);
     });
-    it.each(ROW_TABLES)("%s: own row cannot be moved to lab B", async (t) => {
+    it.each(WRITE_TABLES)("%s: own row cannot be moved to lab B", async (t) => {
       const res = await user(who).from(t).update({ lab_id: lab.B }).eq("id", seed.A[t]!).select("id");
       expect(res.error).not.toBeNull();
       expect(one(await admin.from(t).select("lab_id").eq("id", seed.A[t]!))["lab_id"]).toBe(lab.A);
@@ -190,12 +194,20 @@ describe.skipIf(!enabled)("P0: MVP row tables", () => {
   });
 
   describe("auditor does not write", () => {
-    it.each(ROW_TABLES)("%s: insert and update refused in own lab", async (t) => {
+    it.each(WRITE_TABLES)("%s: insert and update refused in own lab", async (t) => {
       const before = one(await admin.from(t).select("*").eq("id", seed.A[t]!));
       expectCode(await user("aAud").from(t).insert(validRow(t, "A")), DENIED);
       expect(rows(await user("aAud").from(t).update({ deleted_at: new Date().toISOString() }).eq("id", seed.A[t]!).select("id"))).toEqual([]);
       expect(one(await admin.from(t).select("*").eq("id", seed.A[t]!))).toEqual(before);
     });
+  });
+
+  it.each(["aHead", "aSpec", "aAud", "bHead"])("%s cannot create or change reminders directly", async (who) => {
+    const before = one(await admin.from("reminders").select("*").eq("id", seed.A["reminders"]!));
+    expectCode(await user(who).from("reminders").insert({ lab_id: lab.A, kind: "certificate", certificate_id: seed.A["certificates"], remind_on: "2026-11-01" }), DENIED);
+    expectCode(await user(who).from("reminders").update({ status: "dismissed", read_by: uid(who), responsible_user_id: uid(who) }).eq("id", seed.A["reminders"]!), DENIED);
+    expectCode(await user(who).from("reminders").update({ deleted_at: new Date().toISOString() }).eq("id", seed.A["reminders"]!), DENIED);
+    expect(one(await admin.from("reminders").select("*").eq("id", seed.A["reminders"]!))).toEqual(before);
   });
 
   describe("anon and hard delete", () => {
@@ -226,7 +238,7 @@ describe.skipIf(!enabled)("P0: MVP row tables", () => {
       ["protocol with an unknown status", "protocols", () => ({ ...validRow("protocols", "A"), status: "final" }), CHECK],
     ];
     it.each(bad)("refuses %s", async (_n, table, row, code) => {
-      expectCode(await user("aHead").from(table).insert(row()), code);
+      expectCode(await (table === "reminders" ? admin : user("aHead")).from(table).insert(row()), code);
     });
     it("accepts valid dates (control)", async () => {
       const r = await ins("aSpec", "certificates", { ...validRow("certificates", "A"), issued_on: "2026-05-01", expires_on: "2026-05-01" });
@@ -246,7 +258,7 @@ describe.skipIf(!enabled)("P0: MVP row tables", () => {
       ["personnel linked to a lab B account", "personnel", () => ({ lab_id: lab.A, full_name: "X", user_id: uid("bSpec") })],
     ];
     it.each(cross)("%s", async (_n, table, row) => {
-      expectCode(await user("aHead").from(table).insert(row()), FK);
+      expectCode(await (table === "reminders" ? admin : user("aHead")).from(table).insert(row()), FK);
     });
     it("an existing test cannot be re-pointed at lab B equipment", async () => {
       expectCode(await user("aHead").from("tests").update({ equipment_id: seed.B["equipment"] }).eq("id", seed.A["tests"]!), FK);
@@ -386,7 +398,7 @@ describe.skipIf(!enabled)("P0: MVP row tables", () => {
     it.each(ROW_TABLES)("every table writes to it: %s", async (t) => {
       const l = rows(await log(t, seed.A[t]!));
       expect(l[0]?.["action"]).toBe("create");
-      expect(l[0]?.["actor_id"]).toBe(uid("aHead"));
+      expect(l[0]?.["actor_id"]).toBe(t === "reminders" ? null : uid("aHead"));
     });
 
     it("is readable by own lab only and cannot be written, edited or deleted from the app", async () => {

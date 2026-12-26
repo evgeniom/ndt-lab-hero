@@ -96,6 +96,10 @@ describe.skipIf(!enabled)("P1: deadlines, journals, reminders, demo", () => {
     await makeUser("aSpec", lab.A, "specialist");
     await makeUser("aAud", lab.A, "auditor");
     await makeUser("bHead", lab.B, "head");
+    await makeUser("dAdminHead", lab.D, "head");
+    await makeUser("bAdminSpec", lab.B, "specialist");
+    const pa = await admin.from("portal_admins").insert([{ user_id: ids["dAdminHead"] }, { user_id: ids["bAdminSpec"] }]);
+    if (pa.error) throw new Error(`portal admins: ${pa.error.message}`);
   }, 180_000);
 
   afterAll(async () => {
@@ -103,6 +107,7 @@ describe.skipIf(!enabled)("P1: deadlines, journals, reminders, demo", () => {
     const errors: string[] = [];
     const must = (what: string, res: { error: { message: string } | null }) => { if (res.error) errors.push(`${what}: ${res.error.message}`); };
     if (userIds.length) {
+      must("portal admins", await admin.from("portal_admins").delete().in("user_id", userIds));
       must("roles", await admin.from("user_roles").delete().in("user_id", userIds));
       must("profiles", await admin.from("profiles").delete().in("id", userIds));
     }
@@ -311,6 +316,9 @@ describe.skipIf(!enabled)("P1: deadlines, journals, reminders, demo", () => {
       expect(j.find((r) => r["id"] === own)!["read_by"]).toBe(uid("aSpec"));
       expect(j.filter((r) => r["id"] !== own).every((r) => r["read_by"] === uid("aHead"))).toBe(true);
       expect(rows(await user("bHead").from("reminders").select("id").eq("lab_id", lab.A))).toEqual([]);
+      const first = (await journal())[0]!;
+      for (const who of ["aSpec", "aHead"]) expectCode(await user(who).from("reminders").update({ status: "pending", read_at: null, read_by: null }).eq("id", first["id"]), DENIED);
+      expect((await journal())[0]).toEqual(first);
       expect(rows(await user("aAud").from("reminders").select("id")).length).toBe(all.length);
     });
 
@@ -361,6 +369,23 @@ describe.skipIf(!enabled)("P1: deadlines, journals, reminders, demo", () => {
       expect(rows(await admin.from("equipment").select("id").eq("lab_id", lab.D).eq("name", "Added by a visitor"))).toEqual([]);
       expect(rows(await admin.from("personnel").select("deleted_at").eq("lab_id", lab.D).eq("full_name", "Ewa Demowa"))[0]!["deleted_at"]).toBeNull();
       expect(rows(await admin.from("audit_log").select("action").eq("lab_id", lab.D)).every((r) => ["create", "supersede", "approve"].includes(r["action"]))).toBe(true);
+    });
+
+    it.each(["dAdminHead", "bAdminSpec"])("a signed-in portal admin (%s) resets it and the approvals stay fictional", async (who) => {
+      rows(await admin.from("equipment").insert({ lab_id: lab.D, name: "Left by a visitor" }).select("id"));
+      expect((await user(who).rpc("reset_demo_lab", { _lab_id: lab.D })).error).toBeNull();
+      expect(await state()).toEqual(INITIAL);
+      const approved = rows(await admin.from("protocols").select("status, approved_by, approved_by_name, approved_at").eq("lab_id", lab.D).neq("status", "draft"));
+      expect(approved).toHaveLength(4);
+      expect(approved.every((p) => p["approved_by"] === null && p["approved_by_name"] === "Demo Head (fictional)" && Date.now() - new Date(p["approved_at"]).getTime() > 3 * 86_400_000)).toBe(true);
+      expect(rows(await admin.from("tests").select("id").eq("lab_id", lab.D).eq("status", "approved"))).toHaveLength(3);
+    });
+
+    it("a portal admin who is head of the demo lab still approves there only as head, stamped by the database", async () => {
+      const draft = rows(await admin.from("protocols").select("id").eq("lab_id", lab.D).eq("status", "draft"))[0]!;
+      expect(rows(await user("bAdminSpec").from("protocols").update({ status: "approved" }).eq("id", draft["id"]).select("id"))).toEqual([]);
+      const a = rows(await user("dAdminHead").from("protocols").update({ status: "approved", approved_by_name: "Forged" }).eq("id", draft["id"]).select())[0]!;
+      expect([a["approved_by"], a["approved_by_name"]]).toEqual([uid("dAdminHead"), "Test dAdminHead"]);
     });
 
     it("only the portal admin may reset, only a demo lab, and other labs are untouched", async () => {
