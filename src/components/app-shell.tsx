@@ -2,9 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3, Bell, ClipboardList, FlaskConical, LogOut, Menu, Moon, Search,
-  Globe, Settings, ShieldCheck, Sun, Users, Wrench,
+  Globe, KeyRound, Settings, ShieldCheck, Sun, Users, Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RecoveryCodeDialog } from "@/components/account-dialogs";
 import { ROLE_TITLE, useAccess } from "@/lib/roles";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchSettings, readSettings, useSettings } from "@/lib/settings";
@@ -40,6 +41,7 @@ export function AppShell({
   const online = people.filter((p) => p.online).length;
   const [dark, setDark] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
   useEffect(() => {
     setDark(document.documentElement.classList.contains("dark") || readSettings(labId).defaultTheme === "dark");
     void fetchSettings(labId).then((s) => setDark(s.defaultTheme === "dark"));
@@ -71,6 +73,7 @@ export function AppShell({
             {!collapsed && <div className="min-w-0"><div className="truncate text-xs font-semibold">{user.name}</div><div className="text-[10px] text-muted-foreground">{ROLE_TITLE[user.role]} · <span className="text-green">в сети</span></div></div>}
           </div>
           {!collapsed && <div className="mb-2 text-[10px] text-muted-foreground">Логин: <span className="font-mono">{user.login}</span> · {online} из {people.length} в сети</div>}
+          {user.login !== "demo" && <Button variant="ghost" size="sm" onClick={() => setRecoveryOpen(true)} className="mb-2 w-full justify-center" title="Код восстановления"><KeyRound className="size-4" />{!collapsed && "Код восстановления"}</Button>}
           <Button variant="outline" size="sm" onClick={() => void signOut()} className="mb-2 w-full justify-center" title="Выйти"><LogOut className="size-4" />{!collapsed && "Выйти"}</Button>
           <Button variant="ghost" size="sm" onClick={() => setCollapsed(!collapsed)} className="w-full justify-center"><Menu className="size-4" />{!collapsed && "Свернуть"}</Button>
         </div>
@@ -87,6 +90,7 @@ export function AppShell({
         <main className="flex-1 overflow-auto bg-muted/30 p-5">
           <div className="mx-auto max-w-[1720px]">{children}</div>
         </main>
+        <RecoveryCodeDialog open={recoveryOpen} onClose={() => setRecoveryOpen(false)} />
         <footer className="flex h-7 shrink-0 items-center gap-5 border-t bg-card px-4 text-[9px] text-muted-foreground"><span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-success" />Система работает штатно</span><span>Последняя синхронизация: 22:15</span><span>ISO/IEC 17025:2017</span><span className="ml-auto">БД: подключено · v2.8.4</span></footer>
       </div>
     </div>

@@ -4,7 +4,7 @@ import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { INVITE_TTL_DAYS, RESET_TTL_HOURS, linkUrl } from "@/lib/account-links";
-import { createPasswordResetLink, inviteMember } from "@/lib/accounts.functions";
+import { createPasswordResetLink, createRecoveryCode, inviteMember } from "@/lib/accounts.functions";
 import { ROLE_TITLE, type Person, type Role } from "@/lib/roles";
 
 const ROLES: Role[] = ["head", "specialist", "auditor"];
@@ -92,13 +92,49 @@ export function ResetLinkDialog({ person, onClose, onCreated }: { person: Person
         <div className="space-y-3 text-xs">
           <div className="text-muted-foreground">Логин: <span className="font-mono">{person?.login}</span></div>
           {token ? (
-            <LinkBox token={token} note={`Передайте ссылку сотруднику: по ней он сам задаст новый пароль, вы его не узнаете. Ссылка одноразовая и действует ${RESET_TTL_HOURS} ч; прежние ссылки сброса для этого сотрудника отменены. Старый пароль работает, пока сотрудник не задаст новый.`} />
+            <LinkBox token={token} note={`Передайте ссылку сотруднику. Чтобы задать новый пароль, он введёт свой личный код восстановления — без этого кода ссылка не работает, поэтому сменить пароль за сотрудника нельзя. Если кода у сотрудника нет, пароль сбрасывает администратор портала. Ссылка одноразовая и действует ${RESET_TTL_HOURS} ч; прежние ссылки сброса для этого сотрудника отменены. Старый пароль работает, пока сотрудник не задаст новый.`} />
           ) : (
-            <p>Будет создана одноразовая ссылка. Сотрудник откроет её и сам задаст новый пароль.</p>
+            <p>Будет создана одноразовая ссылка. Сотрудник откроет её, введёт свой код восстановления и сам задаст новый пароль.</p>
           )}
           {error && <div className="rounded-sm border border-red/40 bg-red/8 px-2 py-1.5 text-red">{error}</div>}
           <div className="flex justify-end gap-2">
             {token ? <Button type="button" size="sm" onClick={close}>Готово</Button> : <><Button type="button" size="sm" variant="outline" onClick={close}>Отмена</Button><Button type="button" size="sm" disabled={busy} onClick={make}>Создать ссылку</Button></>}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The signed-in person creates a new recovery code for their own account; it is shown once. */
+export function RecoveryCodeDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const create = useServerFn(createRecoveryCode);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState<string | null>(null);
+  const close = () => { setCode(null); setError(null); onClose(); };
+  const make = async () => {
+    setBusy(true); setError(null);
+    try { setCode((await create()).code); }
+    catch (err) { setError(errText(err)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && close()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>Код восстановления</DialogTitle></DialogHeader>
+        <div className="space-y-3 text-xs">
+          {code ? (
+            <>
+              <div data-testid="recovery-code" className="select-all rounded-sm border bg-muted/40 px-3 py-2 text-center font-mono text-sm tracking-wider">{code}</div>
+              <p className="text-muted-foreground">Запишите код и никому не передавайте, в том числе руководителю. Он показывается только сейчас; прежний код больше не действует.</p>
+            </>
+          ) : (
+            <p>Код восстановления подтверждает, что новый пароль по ссылке от руководителя задаёте именно вы. Создание нового кода отменяет прежний.</p>
+          )}
+          {error && <div className="rounded-sm border border-red/40 bg-red/8 px-2 py-1.5 text-red">{error}</div>}
+          <div className="flex justify-end gap-2">
+            {code ? <Button type="button" size="sm" onClick={close}>Готово</Button> : <><Button type="button" size="sm" variant="outline" onClick={close}>Отмена</Button><Button type="button" size="sm" disabled={busy} onClick={make}>Создать новый код</Button></>}
           </div>
         </div>
       </DialogContent>

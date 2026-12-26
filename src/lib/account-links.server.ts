@@ -6,7 +6,7 @@
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { LOGIN_DOMAIN, type InviteInput, type LinkInfo, type LinkResult } from "./account-links";
+import { LOGIN_DOMAIN, normalizeRecoveryCode, type InviteInput, type LinkInfo, type LinkResult } from "./account-links";
 
 type Db = SupabaseClient<Database>;
 type DbError = { code?: string; message: string };
@@ -24,6 +24,59 @@ export function newToken(): string {
 export async function hashToken(token: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+/** 20 unambiguous characters (about 99 bits), grouped by five. */
+export function newRecoveryCode(): string {
+  let out = "";
+  while (out.length < 20) {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    for (const b of bytes) {
+      if (b < 248 && out.length < 20) out += CODE_ALPHABET[b % 31] ?? "";
+    }
+  }
+  return out.replace(/(.{5})(?=.)/g, "$1-");
+}
+
+/** Replaces the account's recovery code and returns the new one; only its hash is stored. */
+export async function issueRecoveryCode(admin: Db, userId: string): Promise<string> {
+  const code = newRecoveryCode();
+  const { error } = await admin.from("account_recovery").upsert({
+    user_id: userId, code_hash: await hashToken(normalizeRecoveryCode(code)), created_at: new Date().toISOString(),
+  });
+  if (error) throw new Error("Не удалось создать код восстановления");
+  return code;
+}
+
+/**
+ * For the signed-in caller only. Refreshing presence succeeds solely for the caller's own profile with a live,
+ * enabled session (row-level rules), so it proves that `userId` is the caller and not someone they can merely see.
+ */
+export async function issueOwnRecoveryCode(user: Db, admin: Db, userId: string): Promise<{ code: string }> {
+  const { data } = await user.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", userId).select("login");
+  const own = data?.[0];
+  if (!own || own.login === "demo") throw new Error("Код восстановления недоступен для этой учётной записи");
+  return { code: await issueRecoveryCode(admin, userId) };
+}
+
+async function recoveryCodeMatches(admin: Db, userId: string, code: string | undefined): Promise<boolean> {
+  const normalized = normalizeRecoveryCode(code ?? "");
+  if (normalized.length !== 20) return false;
+  const { data } = await admin.from("account_recovery").select("code_hash").eq("user_id", userId).maybeSingle();
+  return !!data && data.code_hash === (await hashToken(normalized));
+}
+
+/**
+ * A reset link is seen by whoever issued it. Unless that is the account owner or a portal admin (the last resort),
+ * the link alone must not change the password: the owner's recovery code is required as well.
+ */
+async function resetNeedsCode(admin: Db, link: { created_by: string; user_id: string | null }): Promise<boolean> {
+  if (link.created_by === link.user_id) return false;
+  const { data } = await admin.rpc("is_portal_admin", { _user_id: link.created_by });
+  return data !== true;
 }
 
 /** Refusals raised by the database carry a message written for the user; anything else stays generic. */
@@ -96,15 +149,20 @@ async function endAllSessions(admin: Db, fresh: Db, userId: string, password: st
 
 export async function readLink(admin: Db, token: string): Promise<LinkInfo | null> {
   const { data: link } = await admin.from("account_links")
-    .select("kind, lab_id, name, role, user_id, expires_at, used_at, revoked_at")
+    .select("kind, lab_id, name, role, user_id, created_by, expires_at, used_at, revoked_at")
     .eq("token_hash", await hashToken(token)).maybeSingle();
   if (!link || link.used_at || link.revoked_at || new Date(link.expires_at).getTime() <= Date.now()) return null;
   const { data: lab } = await admin.from("labs").select("lab_name").eq("id", link.lab_id).maybeSingle();
-  if (link.kind === "invite") return { kind: "invite", labName: lab?.lab_name ?? "", name: link.name, role: link.role, login: "" };
+  if (link.kind === "invite") {
+    // An invitation dies with its issuer's authority: the issuer must still be an active head of that lab.
+    const { data: stillHead } = await admin.rpc("has_lab_role", { _user_id: link.created_by, _lab_id: link.lab_id, _role: "head" });
+    if (stillHead !== true) return null;
+    return { kind: "invite", labName: lab?.lab_name ?? "", name: link.name, role: link.role, login: "", needsCode: false };
+  }
   if (!link.user_id) return null;
   const { data: p } = await admin.from("profiles").select("login, name, disabled_at").eq("id", link.user_id).maybeSingle();
   if (!p || p.disabled_at) return null;
-  return { kind: "reset", labName: lab?.lab_name ?? "", name: p.name, role: null, login: p.login };
+  return { kind: "reset", labName: lab?.lab_name ?? "", name: p.name, role: null, login: p.login, needsCode: await resetNeedsCode(admin, link) };
 }
 
 async function claim(admin: Db, token: string, kind: "invite" | "reset") {
@@ -136,15 +194,23 @@ export async function acceptInvite(admin: Db, input: { token: string; login: str
     return { ok: false, error: "failed" };
   }
   await admin.from("account_links").update({ user_id: id }).eq("id", link.id);
-  return { ok: true, login: input.login };
+  try {
+    return { ok: true, login: input.login, recoveryCode: await issueRecoveryCode(admin, id) };
+  } catch {
+    return { ok: true, login: input.login };
+  }
 }
 
-export async function completeReset(admin: Db, input: { token: string; password: string }, fresh: Db = newPublicClient()): Promise<LinkResult> {
+export async function completeReset(admin: Db, input: { token: string; password: string; recoveryCode?: string | undefined }, fresh: Db = newPublicClient()): Promise<LinkResult> {
   const link = await claim(admin, input.token, "reset");
   if (!link || !link.user_id) return { ok: false, error: "invalid_link" };
   const { data: p } = await admin.from("profiles").select("login, disabled_at").eq("id", link.user_id).maybeSingle();
   if (!p) return { ok: false, error: "invalid_link" };
   if (p.disabled_at) return { ok: false, error: "disabled" };
+  if ((await resetNeedsCode(admin, link)) && !(await recoveryCodeMatches(admin, link.user_id, input.recoveryCode))) {
+    await release(admin, link.id);
+    return { ok: false, error: "recovery_code" };
+  }
   const { error } = await admin.auth.admin.updateUserById(link.user_id, { password: input.password });
   if (error) { await release(admin, link.id); return { ok: false, error: authError(error.message) === "weak_password" ? "weak_password" : "failed" }; }
   return { ok: true, login: p.login, sessionsEnded: await endAllSessions(admin, fresh, link.user_id, input.password) };

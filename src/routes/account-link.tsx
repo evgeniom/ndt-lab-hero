@@ -32,6 +32,8 @@ function AccountLinkPage() {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
+  const [code, setCode] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [doneLogin, setDoneLogin] = useState<string | null>(null);
@@ -53,12 +55,13 @@ function AccountLinkPage() {
     if (password !== repeat) { setError("Пароли не совпадают"); return; }
     const parsed = info.kind === "invite" ? loginSchema.safeParse(login) : null;
     if (parsed && !parsed.success) { setError("Логин: 3–32 латинских символа, цифры, . _ -"); return; }
+    if (info.needsCode && !code.trim()) { setError("Введите ваш код восстановления"); return; }
     setBusy(true); setError(null);
     try {
       const res = parsed?.success
         ? await accept({ data: { token, login: parsed.data, password } })
-        : await reset({ data: { token, password } });
-      if (res.ok) { setDoneLogin(res.login); setSessionsLeft(res.sessionsEnded === false); }
+        : await reset({ data: info.needsCode ? { token, password, recoveryCode: code } : { token, password } });
+      if (res.ok) { setDoneLogin(res.login); setSessionsLeft(res.sessionsEnded === false); setRecoveryCode(res.recoveryCode ?? null); }
       else { setError(LINK_ERROR_TEXT[res.error]); if (res.error === "invalid_link") setInfo(null); }
     } catch { setError(LINK_ERROR_TEXT.failed); }
     finally { setBusy(false); }
@@ -75,6 +78,13 @@ function AccountLinkPage() {
           <div>
             <h1 className="mb-1 text-base font-semibold">Готово</h1>
             <p className="mb-4 text-xs text-muted-foreground">{info?.kind === "invite" ? "Учётная запись создана." : "Новый пароль сохранён."} Ваш логин: <span className="font-mono text-foreground">{doneLogin}</span></p>
+            {recoveryCode && (
+              <div className="mb-4 rounded-sm border bg-muted/40 p-3 text-xs">
+                <div className="mb-1 font-medium">Ваш код восстановления</div>
+                <div data-testid="recovery-code" className="mb-2 select-all font-mono text-sm tracking-wider">{recoveryCode}</div>
+                <p className="text-muted-foreground">Запишите его и никому не передавайте. Он понадобится, чтобы задать новый пароль по ссылке от руководителя, и показывается только сейчас. Новый код можно создать после входа: «Код восстановления» в левом меню.</p>
+              </div>
+            )}
             {sessionsLeft && <p className="mb-4 text-xs text-destructive">Прежние входы в учётную запись закрыть не удалось. Войдите и выйдите на каждом устройстве, где она была открыта.</p>}
             <a href="/app" className="flex h-9 w-full items-center justify-center rounded-sm bg-primary text-sm font-medium text-primary-foreground">Войти</a>
           </div>
@@ -102,6 +112,11 @@ function AccountLinkPage() {
               <input type="password" autoComplete="new-password" className={field} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="не менее 8 символов" /></label>
             <label className="mb-4 block text-xs"><span className="mb-1 block font-medium">Пароль ещё раз</span>
               <input type="password" autoComplete="new-password" className={field} value={repeat} onChange={(e) => setRepeat(e.target.value)} /></label>
+            {info.needsCode && (
+              <label className="mb-4 block text-xs"><span className="mb-1 block font-medium">Код восстановления</span>
+                <input autoComplete="off" className={`${field} font-mono`} value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXXX-XXXXX-XXXXX-XXXXX" />
+                <span className="mt-1 block text-[11px] text-muted-foreground">Ваш личный код, который вы получили при создании учётной записи или создали сами после входа. Если кода нет, пароль сбросит администратор портала.</span></label>
+            )}
             {error && <div role="alert" className="mb-3 rounded-sm border border-red/40 bg-red/8 px-3 py-2 text-xs text-red">{error}</div>}
             <button type="submit" disabled={busy} className="flex h-9 w-full items-center justify-center gap-2 rounded-sm bg-primary text-sm font-medium text-primary-foreground disabled:opacity-60">
               {busy && <Loader2 className="size-4 animate-spin" />}{info.kind === "invite" ? "Создать учётную запись" : "Сохранить пароль"}

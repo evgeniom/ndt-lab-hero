@@ -8,6 +8,7 @@ import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { ROLE_TITLE, useAccess } from "@/lib/roles";
 import { useLabData } from "@/lib/lab-data";
+import { escapeHtml } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ru, shift, TODAY, day } from "@/routes/equipment";
 
@@ -337,32 +338,34 @@ function TestsPage() {
   };
 
   const printProtocol = (t: Test) => {
+    // Every stored value is user-entered text: escape it before it becomes markup in the print window.
+    const esc = escapeHtml;
     const w = window.open("", "_blank", "width=900,height=1000");
     if (!w) { flash("Разрешите всплывающие окна для печати протокола"); return; }
     const rowsHtml = t.defects.length
-      ? t.defects.map((d, i) => `<tr><td>${i + 1}</td><td>${d.kind}</td><td>${d.size}</td><td>${d.coord}</td><td>${d.grade}</td></tr>`).join("")
+      ? t.defects.map((d, i) => `<tr><td>${esc(i + 1)}</td><td>${esc(d.kind)}</td><td>${esc(d.size)}</td><td>${esc(d.coord)}</td><td>${esc(d.grade)}</td></tr>`).join("")
       : `<tr><td colspan="5">Недопустимых несплошностей не обнаружено</td></tr>`;
-    w.document.write(`<html lang="ru"><head><meta charset="utf-8"><title>${t.protocol}</title>
+    w.document.write(`<html lang="ru"><head><meta charset="utf-8"><title>${esc(t.protocol)}</title>
       <style>body{font:12px/1.5 Arial;padding:32px}h1{font-size:15px}table{border-collapse:collapse;width:100%;margin-top:8px}td,th{border:1px solid #888;padding:4px 6px;text-align:left}dt{float:left;width:220px;color:#555}dd{margin:0 0 4px 230px}</style>
       </head><body>
-      <h1>ПРОТОКОЛ ${t.protocol}<br>${METHOD_TITLE[t.method]} (${t.method})</h1>
+      <h1>ПРОТОКОЛ ${esc(t.protocol)}<br>${esc(METHOD_TITLE[t.method])} (${esc(t.method)})</h1>
       <p>Лаборатория неразрушающего контроля ЛНК-017 · ISO/IEC 17025:2017</p>
       <dl>
-        <dt>Дата контроля</dt><dd>${ru(t.date)}</dd>
-        <dt>Заказчик</dt><dd>${t.customer}</dd>
-        <dt>Объект контроля</dt><dd>${t.object}</dd>
-        <dt>Соединение</dt><dd>${t.joint}</dd>
-        <dt>Материал / толщина</dt><dd>${t.material} / ${t.thickness}</dd>
-        <dt>Объём контроля</dt><dd>${t.scope}</dd>
-        <dt>Нормативный документ</dt><dd>${t.standard}</dd>
-        <dt>Средства контроля</dt><dd>${t.equipment}</dd>
-        ${METHOD_FIELDS[t.method].map((f) => `<dt>${f.label}</dt><dd>${t.params[f.key] ?? "—"}</dd>`).join("")}
-        <dt>Специалист НК</dt><dd>${t.operator}</dd>
+        <dt>Дата контроля</dt><dd>${esc(ru(t.date))}</dd>
+        <dt>Заказчик</dt><dd>${esc(t.customer)}</dd>
+        <dt>Объект контроля</dt><dd>${esc(t.object)}</dd>
+        <dt>Соединение</dt><dd>${esc(t.joint)}</dd>
+        <dt>Материал / толщина</dt><dd>${esc(t.material)} / ${esc(t.thickness)}</dd>
+        <dt>Объём контроля</dt><dd>${esc(t.scope)}</dd>
+        <dt>Нормативный документ</dt><dd>${esc(t.standard)}</dd>
+        <dt>Средства контроля</dt><dd>${esc(t.equipment)}</dd>
+        ${METHOD_FIELDS[t.method].map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(t.params[f.key] ?? "—")}</dd>`).join("")}
+        <dt>Специалист НК</dt><dd>${esc(t.operator)}</dd>
       </dl>
       <h3>Дефектная ведомость</h3>
       <table><tr><th>№</th><th>Тип</th><th>Размеры</th><th>Координаты</th><th>Оценка</th></tr>${rowsHtml}</table>
-      <h3>Заключение: ${verdict(t)}</h3>
-      <p>Статус: ${t.status}</p>
+      <h3>Заключение: ${esc(verdict(t))}</h3>
+      <p>Статус: ${esc(t.status)}</p>
       </body></html>`);
     w.document.close();
     w.focus();

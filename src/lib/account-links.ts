@@ -16,23 +16,33 @@ export const inviteSchema = z.object({
 });
 export type InviteInput = z.infer<typeof inviteSchema>;
 
+/** Personal recovery code: 20 characters shown in groups of five; dashes, spaces and case do not matter. */
+export const recoveryCodeSchema = z.string().trim().max(60);
+export function normalizeRecoveryCode(code: string) {
+  return code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
 export type LinkInfo = {
   kind: "invite" | "reset";
   labName: string;
   name: string;
   role: "head" | "specialist" | "auditor" | null;
   login: string;
+  /** A reset link issued by a lab head works only together with the account owner's recovery code. */
+  needsCode: boolean;
 };
 
-export type LinkError = "invalid_link" | "login_taken" | "weak_password" | "disabled" | "failed";
+export type LinkError = "invalid_link" | "login_taken" | "weak_password" | "disabled" | "recovery_code" | "failed";
 /** sessionsEnded: after a password reset, whether every earlier sign-in of the account was closed. */
-export type LinkResult = { ok: true; login: string; sessionsEnded?: boolean } | { ok: false; error: LinkError };
+/** recoveryCode: shown once to a newly created account. */
+export type LinkResult = { ok: true; login: string; sessionsEnded?: boolean; recoveryCode?: string } | { ok: false; error: LinkError };
 
 export const LINK_ERROR_TEXT: Record<LinkError, string> = {
   invalid_link: "Ссылка недействительна: она уже использована, отозвана или истёк срок её действия. Попросите руководителя лаборатории выдать новую.",
   login_taken: "Такой логин уже занят, выберите другой",
   weak_password: "Пароль слишком простой или найден в утечках, придумайте другой",
   disabled: "Учётная запись отключена руководителем лаборатории",
+  recovery_code: "Код восстановления неверный или ещё не был создан. Если кода нет, пароль может сбросить администратор портала.",
   failed: "Не удалось выполнить операцию, попробуйте ещё раз",
 };
 

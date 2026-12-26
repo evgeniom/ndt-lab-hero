@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { inviteSchema, loginSchema, passwordSchema, tokenSchema } from "@/lib/account-links";
+import { inviteSchema, loginSchema, passwordSchema, recoveryCodeSchema, tokenSchema } from "@/lib/account-links";
 
 // Who may invite, reset or disable whom is decided by the database (create_account_link, set_member_disabled):
 // the caller's own lab is taken from their profile there, never from the request.
@@ -44,6 +44,15 @@ export const createOwnPasswordResetLink = createServerFn({ method: "POST" })
     return createOwnAdminResetLink(context.supabase, context.userId);
   });
 
+/** Any signed-in member: a new personal recovery code for the caller's own account. Takes no input. */
+export const createRecoveryCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { issueOwnRecoveryCode } = await import("./account-links.server");
+    return issueOwnRecoveryCode(context.supabase, supabaseAdmin, context.userId);
+  });
+
 export const setMemberDisabled = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ userId: z.string().uuid(), disabled: z.boolean() }).parse(d))
@@ -73,7 +82,7 @@ export const acceptInvite = createServerFn({ method: "POST" })
   });
 
 export const completePasswordReset = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ token: tokenSchema, password: passwordSchema }).parse(d))
+  .inputValidator((d) => z.object({ token: tokenSchema, password: passwordSchema, recoveryCode: recoveryCodeSchema.optional() }).parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { completeReset } = await import("./account-links.server");

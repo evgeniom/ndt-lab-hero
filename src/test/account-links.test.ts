@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import {
-  acceptInvite, completeReset, createInviteLink, createOwnAdminResetLink, createResetLink, hashToken, newToken, readLink, setMemberDisabled,
+  acceptInvite, completeReset, createInviteLink, createOwnAdminResetLink, createResetLink, hashToken, issueOwnRecoveryCode, issueRecoveryCode, newToken, readLink, setMemberDisabled,
 } from "@/lib/account-links.server";
 
 const URL_ = process.env["SUPABASE_URL"] ?? "";
@@ -169,7 +169,10 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
       expect(info).toMatchObject({ kind: "invite", role: "auditor", labName: `Lab A ${tag}` });
       const login = `${tag}-joined`;
       const password = newPassword();
-      expect(await acceptInvite(admin, { token, login, password })).toEqual({ ok: true, login });
+      const accepted = await acceptInvite(admin, { token, login, password });
+      expect(accepted).toMatchObject({ ok: true, login });
+      // The new account gets its own recovery code, shown once; only its hash is stored.
+      expect(accepted.ok && accepted.recoveryCode).toMatch(/^([A-Z2-9]{5}-){3}[A-Z2-9]{5}$/);
       const p = (await admin.from("profiles").select("id, lab_id").eq("login", login).single()).data;
       expect(p?.lab_id).toBe(labA);
       const r = (await admin.from("user_roles").select("role, lab_id").eq("user_id", p?.id ?? "").single()).data;
@@ -249,17 +252,61 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
       await admin.from("account_links").delete().eq("token_hash", await hashToken(token));
     });
 
-    it("the user sets a new password by the link: the old one stops working, the link works once", async () => {
+    it("a link issued by a head does not change the password without the owner's recovery code", async () => {
       const { token } = await createResetLink(user("aHead"), uid("aAud"));
-      expect(await readLink(admin, token)).toMatchObject({ kind: "reset", login: `${tag}-aaud` });
+      expect(await readLink(admin, token)).toMatchObject({ kind: "reset", login: `${tag}-aaud`, needsCode: true });
+      // The head holds the link but not the code: no code, a made-up code and another person's code all fail.
+      const foreign = await issueRecoveryCode(admin, uid("aHead"));
+      for (const recoveryCode of [undefined, "", "AAAAA-BBBBB-CCCCC-DDDDD", foreign]) {
+        expect(await completeReset(admin, { token, password: newPassword(), recoveryCode }, client(ANON_KEY))).toEqual({ ok: false, error: "recovery_code" });
+      }
+      // Still refused while the account has no code at all.
+      expect((await admin.from("account_recovery").select("user_id").eq("user_id", uid("aAud"))).data).toEqual([]);
+      expect(await canSignIn(emailOf("aAud"), passwords["aAud"] ?? "")).toBe(true);
+      // A wrong code does not burn the link.
+      expect((await linkRow(token))?.used_at).toBeNull();
+    });
+
+    it("recovery codes are readable and writable by nobody, and issued only to the caller's own live account", async () => {
+      for (const c of [user("aHead"), user("aAud"), anon]) {
+        expectDenied(await c.from("account_recovery").select("user_id"));
+        expectDenied(await c.from("account_recovery").upsert({ user_id: uid("aAud"), code_hash: "x" }));
+        expectDenied(await c.from("account_recovery").delete().eq("user_id", uid("aAud")));
+      }
+      // The id is the caller's own: a session of someone else cannot vouch for it.
+      await expect(issueOwnRecoveryCode(user("aHead"), admin, uid("aAud"))).rejects.toThrow("недоступен");
+      await expect(issueOwnRecoveryCode(anon, admin, uid("aAud"))).rejects.toThrow("недоступен");
+      expect((await admin.from("account_recovery").select("user_id").eq("user_id", uid("aAud"))).data).toEqual([]);
+    });
+
+    it("the user sets a new password by the link and their code: the old one stops working, the link works once", async () => {
+      const { code } = await issueOwnRecoveryCode(user("aAud"), admin, uid("aAud"));
+      const { token } = await createResetLink(user("aHead"), uid("aAud"));
       const next = newPassword();
-      expect(await completeReset(admin, { token, password: next }, client(ANON_KEY))).toEqual({ ok: true, login: `${tag}-aaud`, sessionsEnded: true });
+      expect(await completeReset(admin, { token, password: next, recoveryCode: code.toLowerCase().replace(/-/g, " ") }, client(ANON_KEY))).toEqual({ ok: true, login: `${tag}-aaud`, sessionsEnded: true });
       expect(await canSignIn(emailOf("aAud"), passwords["aAud"] ?? "")).toBe(false);
       expect(await canSignIn(emailOf("aAud"), next)).toBe(true);
       const again = newPassword();
-      expect(await completeReset(admin, { token, password: again }, client(ANON_KEY))).toEqual({ ok: false, error: "invalid_link" });
+      expect(await completeReset(admin, { token, password: again, recoveryCode: code }, client(ANON_KEY))).toEqual({ ok: false, error: "invalid_link" });
       expect(await canSignIn(emailOf("aAud"), again)).toBe(false);
       expect(await canSignIn(emailOf("aAud"), next)).toBe(true);
+      // A newly created code cancels the earlier one.
+      const fresh = client(ANON_KEY);
+      expect((await fresh.auth.signInWithPassword({ email: emailOf("aAud"), password: next })).error).toBeNull();
+      const renewed = await issueOwnRecoveryCode(fresh, admin, uid("aAud"));
+      const second = await createResetLink(user("aHead"), uid("aAud"));
+      expect(await completeReset(admin, { token: second.token, password: newPassword(), recoveryCode: code }, client(ANON_KEY))).toEqual({ ok: false, error: "recovery_code" });
+      expect(renewed.code).not.toBe(code);
+      expect(await canSignIn(emailOf("aAud"), next)).toBe(true);
+    });
+
+    it("a portal admin's link for another account stays the last resort and needs no code", async () => {
+      const { token } = await createResetLink(user("aPortal"), uid("bSpec"));
+      expect(await readLink(admin, token)).toMatchObject({ kind: "reset", needsCode: false });
+      const next = newPassword();
+      expect(await completeReset(admin, { token, password: next }, client(ANON_KEY))).toMatchObject({ ok: true });
+      expect(await canSignIn(emailOf("bSpec"), next)).toBe(true);
+      passwords["bSpec"] = next;
     });
 
     it("a newer reset link cancels the earlier one; an expired one is refused", async () => {
@@ -337,6 +384,28 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
       const c = client(ANON_KEY);
       expect((await c.auth.signInWithPassword({ email: emailOf("aSpec"), password: passwords["aSpec"] ?? "" })).error).toBeNull();
       expect((await c.from("lab_data").select("lab_id")).data?.map((r) => r.lab_id)).toEqual([labA]);
+    });
+
+    it("invitations stop working when their issuer is disabled or is no longer a head", async () => {
+      const byHead2 = await invite("aHead2", "head");
+      const demoted = await invite("aHead2");
+      // Loss of the head role: the pending invitation is refused while the issuer is not a head.
+      await admin.from("user_roles").update({ role: "specialist" }).eq("user_id", uid("aHead2"));
+      expect(await readLink(admin, demoted.token)).toBeNull();
+      expect(await acceptInvite(admin, { token: demoted.token, login: `${tag}-stale1`, password: newPassword() })).toEqual({ ok: false, error: "invalid_link" });
+      await admin.from("user_roles").update({ role: "head" }).eq("user_id", uid("aHead2"));
+      expect(await readLink(admin, byHead2.token)).not.toBeNull();
+      // Disabling the issuer revokes what they issued, for good.
+      await setMemberDisabled(user("aHead"), admin, uid("aHead2"), true);
+      expect((await linkRow(byHead2.token))?.revoked_at).not.toBeNull();
+      expect(await readLink(admin, byHead2.token)).toBeNull();
+      expect(await acceptInvite(admin, { token: byHead2.token, login: `${tag}-stale2`, password: newPassword() })).toEqual({ ok: false, error: "invalid_link" });
+      await setMemberDisabled(user("aHead"), admin, uid("aHead2"), false);
+      expect(await acceptInvite(admin, { token: byHead2.token, login: `${tag}-stale3`, password: newPassword() })).toEqual({ ok: false, error: "invalid_link" });
+      expect((await admin.from("profiles").select("id").like("login", `${tag}-stale%`)).data).toEqual([]);
+      // Another head's invitations are untouched.
+      const other = await invite("aHead");
+      expect(await readLink(admin, other.token)).not.toBeNull();
     });
 
     it("a disabled head loses head powers and cannot be the one who disables the remaining head", async () => {
