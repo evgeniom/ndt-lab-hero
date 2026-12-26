@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  BarChart3, Bell, BellRing, ClipboardList, IdCard, FlaskConical, LogOut, Menu, Moon, Search,
+  BarChart3, Bell, BellRing, ClipboardList, DatabaseBackup, IdCard, FlaskConical, LogOut, Menu, Moon, Search,
   Globe, KeyRound, Settings, ShieldCheck, Sun, Users, Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,8 +19,9 @@ const nav = [
   { to: "/reminders", icon: BellRing, label: "Напоминания", sub: "Сроки и журнал напоминаний" },
   { to: "/access", icon: Users, label: "Учётные записи и права", sub: "Роли и права доступа" },
   { to: "/quality", icon: ShieldCheck, label: "Качество и аудит ISO 17025", sub: "СМК и несоответствия" },
+  { to: "/data", icon: DatabaseBackup, label: "Данные и архив", sub: "Экспорт, хранение, удаление" },
   { to: "/settings", icon: Settings, label: "Настройки", sub: "Учётные записи и параметры" },
-  { to: "/admin", icon: Globe, label: "Портал", sub: "Заявки лабораторий и новости" },
+  { to: "/admin", icon: Globe, label: "Портал", sub: "Заявки, лаборатории, журналы" },
 ] as const;
 
 export function AppShell({
@@ -40,7 +41,7 @@ export function AppShell({
   const displayAccreditation = accreditationNumber || (isDemo ? settings.accreditation : "Не указан");
   const [portalAdmin, setPortalAdmin] = useState(false);
   useEffect(() => { void supabase.rpc("is_portal_admin", { _user_id: user.id }).then(({ data }) => setPortalAdmin(!!data)); }, [user.id]);
-  const items = nav.filter((n) => (n.to !== "/settings" || can("roles.manage")) && (n.to !== "/admin" || portalAdmin));
+  const items = nav.filter((n) => ((n.to !== "/settings" && n.to !== "/data") || can("roles.manage")) && (n.to !== "/admin" || portalAdmin));
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     if (!labId) return;
@@ -106,7 +107,7 @@ export function AppShell({
           <div className="mx-auto max-w-[1720px]">{children}</div>
         </main>
         <RecoveryCodeDialog open={recoveryOpen} onClose={() => setRecoveryOpen(false)} />
-        <footer className="flex h-7 shrink-0 items-center gap-5 border-t bg-card px-4 text-[9px] text-muted-foreground"><span>ISO/IEC 17025:2017</span><span className="ml-auto">Lab Master</span></footer>
+        <footer className="flex h-7 shrink-0 items-center gap-5 border-t bg-card px-4 text-[9px] text-muted-foreground"><span>ISO/IEC 17025:2017</span><Link to="/status" className="hover:text-foreground">Статус системы</Link><Link to="/changelog" className="hover:text-foreground">Что нового</Link><span className="ml-auto">Lab Master</span></footer>
       </div>
     </div>
   );

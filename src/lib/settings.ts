@@ -35,7 +35,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   exportSeparator: ";",
   sessionTimeoutMin: 60,
   minPasswordLen: 8,
-  aiEnabled: true,
+  aiEnabled: false,
   notifyEmail: false,
 };
 

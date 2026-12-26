@@ -308,6 +308,83 @@ export type Database = {
           },
         ]
       }
+      client_errors: {
+        Row: {
+          created_at: string
+          id: string
+          lab_id: string | null
+          message: string
+          source: string
+          stack: string
+          url: string
+          user_agent: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          lab_id?: string | null
+          message: string
+          source: string
+          stack?: string
+          url?: string
+          user_agent?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lab_id?: string | null
+          message?: string
+          source?: string
+          stack?: string
+          url?: string
+          user_agent?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      data_deletion_log: {
+        Row: {
+          completed_at: string | null
+          counts: NonNullable<Json>
+          entity_id: string | null
+          id: string
+          kind: string
+          lab_id: string
+          pending_account_ids: string[]
+          requested_as: string
+          requested_at: string
+          requested_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          counts?: NonNullable<Json>
+          entity_id?: string | null
+          id?: string
+          kind: string
+          lab_id: string
+          pending_account_ids?: string[]
+          requested_as: string
+          requested_at?: string
+          requested_by?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          counts?: NonNullable<Json>
+          entity_id?: string | null
+          id?: string
+          kind?: string
+          lab_id?: string
+          pending_account_ids?: string[]
+          requested_as?: string
+          requested_at?: string
+          requested_by?: string | null
+        }
+        Relationships: []
+      }
       equipment: {
         Row: {
           created_at: string
@@ -978,6 +1055,52 @@ export type Database = {
           },
         ]
       }
+      waitlist_requests: {
+        Row: {
+          consent_at: string
+          country: string
+          created_at: string
+          email: string
+          email_key: string
+          id: string
+          kind: string
+          message: string
+          name: string
+          organisation: string
+          status: string
+          team_size: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_at?: string
+          country?: string
+          created_at?: string
+          email: string
+          email_key: string
+          id?: string
+          kind: string
+          message?: string
+          name: string
+          organisation: string
+          status?: string
+          team_size?: string
+        }
+        Update: {
+          consent_at?: string
+          country?: string
+          created_at?: string
+          email?: string
+          email_key?: string
+          id?: string
+          kind?: string
+          message?: string
+          name?: string
+          organisation?: string
+          status?: string
+          team_size?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -1024,6 +1147,12 @@ export type Database = {
         }
         Returns: string
       }
+      delete_lab: { Args: { _confirm: string; _lab_id: string }; Returns: Json }
+      erase_personal_data: {
+        Args: { _confirm: string; _personnel_id: string }
+        Returns: Json
+      }
+      export_lab_archive: { Args: { _lab_id?: string }; Returns: Json }
       generate_reminders: { Args: { _lab: string }; Returns: number }
       has_lab_role: {
         Args: {
@@ -1040,10 +1169,21 @@ export type Database = {
         }
         Returns: boolean
       }
+      health_ping: { Args: Record<PropertyKey, never>; Returns: string }
       import_equipment: { Args: { _rows: Json }; Returns: number }
       import_lab_data: { Args: { _lab_id: string }; Returns: Json }
       import_personnel: { Args: { _rows: Json }; Returns: Json }
       is_portal_admin: { Args: { _user_id: string }; Returns: boolean }
+      log_client_error: {
+        Args: {
+          _message: string
+          _source: string
+          _stack: string
+          _url: string
+          _user_agent: string
+        }
+        Returns: undefined
+      }
       log_export: {
         Args: { _count: number; _entity_type: string }
         Returns: undefined
@@ -1055,12 +1195,33 @@ export type Database = {
       member_lab_id: { Args: Record<PropertyKey, never>; Returns: string }
       refresh_reminders: { Args: Record<PropertyKey, never>; Returns: number }
       reset_demo_lab: { Args: { _lab_id?: string }; Returns: undefined }
+      restore_in_progress: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      restore_lab_archive: {
+        Args: { _archive: Json; _lab_id: string }
+        Returns: Json
+      }
       revoke_account_link: { Args: { _id: string }; Returns: undefined }
       seed_demo_lab: { Args: { _lab: string }; Returns: undefined }
       session_is_live: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_member_disabled: {
         Args: { _disabled: boolean; _user_id: string }
         Returns: undefined
+      }
+      submit_waitlist_request: {
+        Args: {
+          _consent: boolean
+          _country: string
+          _email: string
+          _kind: string
+          _message: string
+          _name: string
+          _organisation: string
+          _team_size: string
+        }
+        Returns: string
       }
       transfer_user_lab: {
         Args: { _lab_id: string; _user_id: string }

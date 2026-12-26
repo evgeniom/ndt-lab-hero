@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Lock, Trash2, X } from "lucide-react";
+import { Check, Lock, X } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,14 +9,15 @@ import { useAccess } from "@/lib/roles";
 import { reviewRequest } from "@/lib/portal.functions";
 import { createOwnPasswordResetLink, createPasswordResetLinkByLogin } from "@/lib/accounts.functions";
 import { LinkBox, errText } from "@/components/account-dialogs";
+import { AdminOperations } from "@/components/admin-operations";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Портал — заявки и новости · NDT Portal" },
-      { name: "description", content: "Администрирование портала: одобрение заявок лабораторий и публикация новостей." },
-      { property: "og:title", content: "Администрирование портала NDT" },
-      { property: "og:description", content: "Заявки лабораторий и новости портала." },
+      { title: "Портал — заявки и лаборатории · Lab Master" },
+      { name: "description", content: "Администрирование портала: заявки лабораторий, лист ожидания пилота, архивы, журналы ошибок и удалений." },
+      { property: "og:title", content: "Администрирование портала Lab Master" },
+      { property: "og:description", content: "Заявки лабораторий, лист ожидания и журналы портала." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -25,7 +26,6 @@ export const Route = createFileRoute("/admin")({
 });
 
 type Req = { id: string; org_name: string; lab_name: string; accreditation_number: string; kind: string; parent_org: string; head_name: string; email: string; login: string; status: string; created_at: string };
-type Post = { id: string; title: string; summary: string; url: string; source: string; published_at: string };
 const input = "h-8 w-full rounded-sm border bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-ring";
 
 function usePortalAdmin() {
@@ -39,8 +39,6 @@ function AdminPage() {
   const isAdmin = usePortalAdmin();
   const review = useServerFn(reviewRequest);
   const [reqs, setReqs] = useState<Req[]>([]);
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [draft, setDraft] = useState({ title: "", summary: "", url: "", source: "NDT Portal" });
   const [msg, setMsg] = useState<string | null>(null);
   const resetByLogin = useServerFn(createPasswordResetLinkByLogin);
   const [resetLogin, setResetLogin] = useState("");
@@ -69,11 +67,8 @@ function AdminPage() {
   };
 
   const load = useCallback(async () => {
-    const [r, p] = await Promise.all([
-      supabase.from("lab_requests").select("*").order("created_at", { ascending: false }),
-      supabase.from("news_posts").select("*").order("published_at", { ascending: false }),
-    ]);
-    setReqs((r.data ?? []) as Req[]); setPosts((p.data ?? []) as Post[]);
+    const r = await supabase.from("lab_requests").select("*").order("created_at", { ascending: false });
+    setReqs((r.data ?? []) as Req[]);
   }, []);
   useEffect(() => { if (isAdmin) void load(); }, [isAdmin, load]);
 
@@ -89,14 +84,6 @@ function AdminPage() {
     catch { setMsg("Не удалось обработать заявку"); }
     await load();
   };
-  const addPost = async () => {
-    if (draft.title.trim().length < 3) return;
-    const { error } = await supabase.from("news_posts").insert({ title: draft.title.trim().slice(0, 200), summary: draft.summary.trim().slice(0, 600), url: /^https?:\/\//.test(draft.url) ? draft.url.trim() : "", source: draft.source.trim().slice(0, 60) || "NDT Portal" });
-    setMsg(error ? "Не удалось опубликовать" : "Новость опубликована");
-    if (!error) setDraft({ title: "", summary: "", url: "", source: "NDT Portal" });
-    await load();
-  };
-
   return (
     <AppShell active="Портал" breadcrumb="Администрирование портала">
       <h1 className="mb-4 text-lg font-bold">Администрирование портала</h1>
@@ -149,24 +136,7 @@ function AdminPage() {
         </div>
       </div>
 
-      <div className="rounded-sm border bg-card shadow-panel">
-        <div className="border-b px-3 py-2 text-[10px] font-semibold uppercase text-muted-foreground">Новости на главной странице</div>
-        <div className="grid grid-cols-[2fr_3fr_2fr_1fr_auto] gap-2 border-b p-3">
-          <input className={input} placeholder="Заголовок" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-          <input className={input} placeholder="Кратко" value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} />
-          <input className={input} placeholder="https://… (необязательно)" value={draft.url} onChange={(e) => setDraft({ ...draft, url: e.target.value })} />
-          <input className={input} placeholder="Источник" value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })} />
-          <Button size="sm" onClick={addPost}>Опубликовать</Button>
-        </div>
-        {posts.map((p) => (
-          <div key={p.id} className="flex items-center gap-3 border-b px-3 py-2 text-xs last:border-0">
-            <span className="w-20 tabular-nums text-muted-foreground">{new Date(p.published_at).toLocaleDateString("ru-RU")}</span>
-            <span className="w-24 font-semibold text-primary">{p.source}</span>
-            <span className="flex-1 font-medium">{p.title}</span>
-            <Button size="icon" variant="ghost" className="size-7" onClick={async () => { await supabase.from("news_posts").delete().eq("id", p.id); await load(); }}><Trash2 className="size-3.5" /></Button>
-          </div>
-        ))}
-      </div>
+      <AdminOperations notify={setMsg} />
       {msg && <div className="fixed bottom-10 right-6 z-50 rounded-sm border bg-popover px-4 py-2 text-xs shadow-panel" onAnimationEnd={() => setMsg(null)}>{msg}</div>}
     </AppShell>
   );

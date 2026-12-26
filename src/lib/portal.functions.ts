@@ -8,13 +8,6 @@ export const DEMO_LOGIN = "demo";
 export const DEMO_PASSWORD = "Demo-NDT-Portal-2026!";
 const DEMO_LAB = "00000000-0000-0000-0000-000000000017";
 
-export type { NewsItem } from "./portal-news";
-
-export const getNews = createServerFn({ method: "GET" }).handler(async () => {
-  const { readAutomaticNews } = await import("./portal-news.server");
-  return readAutomaticNews();
-});
-
 export const registerLab = createServerFn({ method: "POST" })
   .inputValidator((d) => registrationSchema.parse(d))
   .handler(async ({ data }) => {

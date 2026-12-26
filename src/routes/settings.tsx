@@ -167,11 +167,6 @@ function AppSettingsForm({ labId, onSaved }: { labId: string | null; onSaved: (m
   const num = (k: keyof AppSettings, min: number, max: number) => (
     <input type="number" min={min} max={max} className={input} value={s[k] as number} onChange={(e) => set(k, Math.min(max, Math.max(min, Number(e.target.value) || min)) as never)} />
   );
-  const tog = (k: keyof AppSettings) => (
-    <button type="button" role="switch" aria-checked={!!s[k]} onClick={() => set(k, !s[k] as never)} className={`relative h-5 w-9 rounded-full transition-colors ${s[k] ? "bg-primary" : "bg-muted-foreground/30"}`}>
-      <span className={`absolute top-0.5 size-4 rounded-full bg-background transition-all ${s[k] ? "left-[18px]" : "left-0.5"}`} />
-    </button>
-  );
   return (
     <div>
       <div className="grid grid-cols-2 gap-4">
@@ -193,7 +188,6 @@ function AppSettingsForm({ labId, onSaved }: { labId: string | null; onSaved: (m
         <Section title="Безопасность">
           <Row label="Автовыход при бездействии, мин">{num("sessionTimeoutMin", 5, 480)}</Row>
           <Row label="Минимальная длина пароля">{num("minPasswordLen", 8, 32)}</Row>
-          <Row label="ИИ-анализ несоответствий">{tog("aiEnabled")}</Row>
         </Section>
         <Section title="Интерфейс и экспорт">
           <Row label="Тема по умолчанию">

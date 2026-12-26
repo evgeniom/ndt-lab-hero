@@ -14,12 +14,19 @@ import { Route as AccessRouteImport } from './routes/access'
 import { Route as AccountLinkRouteImport } from './routes/account-link'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
+import { Route as ChangelogRouteImport } from './routes/changelog'
+import { Route as DataRouteImport } from './routes/data'
+import { Route as DpaRouteImport } from './routes/dpa'
 import { Route as EquipmentRouteImport } from './routes/equipment'
 import { Route as PersonnelRouteImport } from './routes/personnel'
+import { Route as PilotTermsRouteImport } from './routes/pilot-terms'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QualityRouteImport } from './routes/quality'
 import { Route as RemindersRouteImport } from './routes/reminders'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as StatusRouteImport } from './routes/status'
 import { Route as TestsRouteImport } from './routes/tests'
+import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +53,21 @@ const AppRoute = AppRouteImport.update({
   path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChangelogRoute = ChangelogRouteImport.update({
+  id: '/changelog',
+  path: '/changelog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DataRoute = DataRouteImport.update({
+  id: '/data',
+  path: '/data',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DpaRoute = DpaRouteImport.update({
+  id: '/dpa',
+  path: '/dpa',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EquipmentRoute = EquipmentRouteImport.update({
   id: '/equipment',
   path: '/equipment',
@@ -54,6 +76,16 @@ const EquipmentRoute = EquipmentRouteImport.update({
 const PersonnelRoute = PersonnelRouteImport.update({
   id: '/personnel',
   path: '/personnel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PilotTermsRoute = PilotTermsRouteImport.update({
+  id: '/pilot-terms',
+  path: '/pilot-terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QualityRoute = QualityRouteImport.update({
@@ -71,9 +103,19 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TestsRoute = TestsRouteImport.update({
   id: '/tests',
   path: '/tests',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
+  id: '/api/public/health',
+  path: '/api/public/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -83,12 +125,19 @@ export interface FileRoutesByFullPath {
   '/account-link': typeof AccountLinkRoute
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
+  '/changelog': typeof ChangelogRoute
+  '/data': typeof DataRoute
+  '/dpa': typeof DpaRoute
   '/equipment': typeof EquipmentRoute
   '/personnel': typeof PersonnelRoute
+  '/pilot-terms': typeof PilotTermsRoute
+  '/privacy': typeof PrivacyRoute
   '/quality': typeof QualityRoute
   '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
+  '/status': typeof StatusRoute
   '/tests': typeof TestsRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -96,12 +145,19 @@ export interface FileRoutesByTo {
   '/account-link': typeof AccountLinkRoute
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
+  '/changelog': typeof ChangelogRoute
+  '/data': typeof DataRoute
+  '/dpa': typeof DpaRoute
   '/equipment': typeof EquipmentRoute
   '/personnel': typeof PersonnelRoute
+  '/pilot-terms': typeof PilotTermsRoute
+  '/privacy': typeof PrivacyRoute
   '/quality': typeof QualityRoute
   '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
+  '/status': typeof StatusRoute
   '/tests': typeof TestsRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -110,12 +166,19 @@ export interface FileRoutesById {
   '/account-link': typeof AccountLinkRoute
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
+  '/changelog': typeof ChangelogRoute
+  '/data': typeof DataRoute
+  '/dpa': typeof DpaRoute
   '/equipment': typeof EquipmentRoute
   '/personnel': typeof PersonnelRoute
+  '/pilot-terms': typeof PilotTermsRoute
+  '/privacy': typeof PrivacyRoute
   '/quality': typeof QualityRoute
   '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
+  '/status': typeof StatusRoute
   '/tests': typeof TestsRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -125,12 +188,19 @@ export interface FileRouteTypes {
     | '/account-link'
     | '/admin'
     | '/app'
+    | '/changelog'
+    | '/data'
+    | '/dpa'
     | '/equipment'
     | '/personnel'
+    | '/pilot-terms'
+    | '/privacy'
     | '/quality'
     | '/reminders'
     | '/settings'
+    | '/status'
     | '/tests'
+    | '/api/public/health'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -138,12 +208,19 @@ export interface FileRouteTypes {
     | '/account-link'
     | '/admin'
     | '/app'
+    | '/changelog'
+    | '/data'
+    | '/dpa'
     | '/equipment'
     | '/personnel'
+    | '/pilot-terms'
+    | '/privacy'
     | '/quality'
     | '/reminders'
     | '/settings'
+    | '/status'
     | '/tests'
+    | '/api/public/health'
   id:
     | '__root__'
     | '/'
@@ -151,12 +228,19 @@ export interface FileRouteTypes {
     | '/account-link'
     | '/admin'
     | '/app'
+    | '/changelog'
+    | '/data'
+    | '/dpa'
     | '/equipment'
     | '/personnel'
+    | '/pilot-terms'
+    | '/privacy'
     | '/quality'
     | '/reminders'
     | '/settings'
+    | '/status'
     | '/tests'
+    | '/api/public/health'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -165,12 +249,19 @@ export interface RootRouteChildren {
   AccountLinkRoute: typeof AccountLinkRoute
   AdminRoute: typeof AdminRoute
   AppRoute: typeof AppRoute
+  ChangelogRoute: typeof ChangelogRoute
+  DataRoute: typeof DataRoute
+  DpaRoute: typeof DpaRoute
   EquipmentRoute: typeof EquipmentRoute
   PersonnelRoute: typeof PersonnelRoute
+  PilotTermsRoute: typeof PilotTermsRoute
+  PrivacyRoute: typeof PrivacyRoute
   QualityRoute: typeof QualityRoute
   RemindersRoute: typeof RemindersRoute
   SettingsRoute: typeof SettingsRoute
+  StatusRoute: typeof StatusRoute
   TestsRoute: typeof TestsRoute
+  ApiPublicHealthRoute: typeof ApiPublicHealthRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -210,6 +301,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/changelog': {
+      id: '/changelog'
+      path: '/changelog'
+      fullPath: '/changelog'
+      preLoaderRoute: typeof ChangelogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/data': {
+      id: '/data'
+      path: '/data'
+      fullPath: '/data'
+      preLoaderRoute: typeof DataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dpa': {
+      id: '/dpa'
+      path: '/dpa'
+      fullPath: '/dpa'
+      preLoaderRoute: typeof DpaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/equipment': {
       id: '/equipment'
       path: '/equipment'
@@ -222,6 +334,20 @@ declare module '@tanstack/react-router' {
       path: '/personnel'
       fullPath: '/personnel'
       preLoaderRoute: typeof PersonnelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pilot-terms': {
+      id: '/pilot-terms'
+      path: '/pilot-terms'
+      fullPath: '/pilot-terms'
+      preLoaderRoute: typeof PilotTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quality': {
@@ -245,11 +371,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tests': {
       id: '/tests'
       path: '/tests'
       fullPath: '/tests'
       preLoaderRoute: typeof TestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/health': {
+      id: '/api/public/health'
+      path: '/api/public/health'
+      fullPath: '/api/public/health'
+      preLoaderRoute: typeof ApiPublicHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -261,12 +401,19 @@ const rootRouteChildren: RootRouteChildren = {
   AccountLinkRoute: AccountLinkRoute,
   AdminRoute: AdminRoute,
   AppRoute: AppRoute,
+  ChangelogRoute: ChangelogRoute,
+  DataRoute: DataRoute,
+  DpaRoute: DpaRoute,
   EquipmentRoute: EquipmentRoute,
   PersonnelRoute: PersonnelRoute,
+  PilotTermsRoute: PilotTermsRoute,
+  PrivacyRoute: PrivacyRoute,
   QualityRoute: QualityRoute,
   RemindersRoute: RemindersRoute,
   SettingsRoute: SettingsRoute,
+  StatusRoute: StatusRoute,
   TestsRoute: TestsRoute,
+  ApiPublicHealthRoute: ApiPublicHealthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

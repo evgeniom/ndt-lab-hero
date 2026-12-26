@@ -14,6 +14,10 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { RolesProvider } from "../lib/roles";
+import { installClientErrorLog, reportClientError } from "../lib/client-errors";
+
+/** Pages open to everyone; every other page is the laboratory workspace behind sign-in. */
+const PUBLIC_PATHS = new Set(["/", "/account-link", "/status", "/changelog", "/pilot-terms", "/privacy", "/dpa"]);
 
 function NotFoundComponent() {
   return (
@@ -42,6 +46,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    reportClientError("boundary", error);
   }, [error]);
 
   return (
@@ -80,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "author", content: "NDT Control" },
+      { name: "author", content: "Lab Master" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -117,7 +122,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const isPublic = useRouterState({ select: (st) => st.location.pathname === "/" || st.location.pathname === "/account-link" });
+  const isPublic = useRouterState({ select: (st) => PUBLIC_PATHS.has(st.location.pathname.replace(/\/+$/, "") || "/") });
+  useEffect(() => { installClientErrorLog(); }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
