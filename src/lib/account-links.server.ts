@@ -4,7 +4,7 @@
  * this module only generates the secret, hashes it and performs the account change once a link is claimed.
  * `user` clients act as the signed-in caller (RLS applies); `admin` is the service-role client.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { LOGIN_DOMAIN, type InviteInput, type LinkInfo, type LinkResult } from "./account-links";
 
@@ -55,6 +55,45 @@ export async function createResetLink(user: Db, userId: string): Promise<{ token
   return { token };
 }
 
+/** Portal admin only: a reset link for the caller's own account, never for anyone named in the request. */
+export async function createOwnAdminResetLink(user: Db, userId: string): Promise<{ token: string }> {
+  const { data: isAdmin, error } = await user.rpc("is_portal_admin", { _user_id: userId });
+  if (error || !isAdmin) throw new Error("Только для администратора портала");
+  return createResetLink(user, userId);
+}
+
+/** A throwaway publishable-key client: signing in on it never touches a shared client. */
+export function newPublicClient(): Db {
+  const url = process.env["SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) throw new Error("Backend is not configured");
+  return createClient<Database>(url, key, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const headers = new Headers(init?.headers);
+        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+        headers.set("apikey", key);
+        return fetch(input, { ...init, headers });
+      },
+    },
+  });
+}
+
+/** Closes every sign-in of the account: signs in once with the password just set and signs out everywhere. */
+async function endAllSessions(admin: Db, fresh: Db, userId: string, password: string): Promise<boolean> {
+  try {
+    const { data: u } = await admin.auth.admin.getUserById(userId);
+    const email = u.user?.email;
+    if (!email) return false;
+    const { data, error } = await fresh.auth.signInWithPassword({ email, password });
+    if (error || !data.session) return false;
+    return !(await fresh.auth.signOut({ scope: "global" })).error;
+  } catch {
+    return false;
+  }
+}
+
 export async function readLink(admin: Db, token: string): Promise<LinkInfo | null> {
   const { data: link } = await admin.from("account_links")
     .select("kind, lab_id, name, role, user_id, expires_at, used_at, revoked_at")
@@ -100,7 +139,7 @@ export async function acceptInvite(admin: Db, input: { token: string; login: str
   return { ok: true, login: input.login };
 }
 
-export async function completeReset(admin: Db, input: { token: string; password: string }): Promise<LinkResult> {
+export async function completeReset(admin: Db, input: { token: string; password: string }, fresh: Db = newPublicClient()): Promise<LinkResult> {
   const link = await claim(admin, input.token, "reset");
   if (!link || !link.user_id) return { ok: false, error: "invalid_link" };
   const { data: p } = await admin.from("profiles").select("login, disabled_at").eq("id", link.user_id).maybeSingle();
@@ -108,7 +147,7 @@ export async function completeReset(admin: Db, input: { token: string; password:
   if (p.disabled_at) return { ok: false, error: "disabled" };
   const { error } = await admin.auth.admin.updateUserById(link.user_id, { password: input.password });
   if (error) { await release(admin, link.id); return { ok: false, error: authError(error.message) === "weak_password" ? "weak_password" : "failed" }; }
-  return { ok: true, login: p.login };
+  return { ok: true, login: p.login, sessionsEnded: await endAllSessions(admin, fresh, link.user_id, input.password) };
 }
 
 /** The database flag cuts access at once; the sign-in ban stops new sessions and token refresh. */

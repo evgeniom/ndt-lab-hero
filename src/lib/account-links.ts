@@ -25,7 +25,8 @@ export type LinkInfo = {
 };
 
 export type LinkError = "invalid_link" | "login_taken" | "weak_password" | "disabled" | "failed";
-export type LinkResult = { ok: true; login: string } | { ok: false; error: LinkError };
+/** sessionsEnded: after a password reset, whether every earlier sign-in of the account was closed. */
+export type LinkResult = { ok: true; login: string; sessionsEnded?: boolean } | { ok: false; error: LinkError };
 
 export const LINK_ERROR_TEXT: Record<LinkError, string> = {
   invalid_link: "Ссылка недействительна: она уже использована, отозвана или истёк срок её действия. Попросите руководителя лаборатории выдать новую.",

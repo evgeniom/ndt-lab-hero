@@ -36,6 +36,14 @@ export const createPasswordResetLinkByLogin = createServerFn({ method: "POST" })
     return createResetLink(context.supabase, p.id);
   });
 
+/** Portal admin: one-time link to reset the caller's own password. Takes no input, so it cannot target anyone else. */
+export const createOwnPasswordResetLink = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { createOwnAdminResetLink } = await import("./account-links.server");
+    return createOwnAdminResetLink(context.supabase, context.userId);
+  });
+
 export const setMemberDisabled = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ userId: z.string().uuid(), disabled: z.boolean() }).parse(d))

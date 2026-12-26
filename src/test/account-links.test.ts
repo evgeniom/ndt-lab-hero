@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import {
-  acceptInvite, completeReset, createInviteLink, createResetLink, hashToken, newToken, readLink, setMemberDisabled,
+  acceptInvite, completeReset, createInviteLink, createOwnAdminResetLink, createResetLink, hashToken, newToken, readLink, setMemberDisabled,
 } from "@/lib/account-links.server";
 
 const URL_ = process.env["SUPABASE_URL"] ?? "";
@@ -253,11 +253,11 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
       const { token } = await createResetLink(user("aHead"), uid("aAud"));
       expect(await readLink(admin, token)).toMatchObject({ kind: "reset", login: `${tag}-aaud` });
       const next = newPassword();
-      expect(await completeReset(admin, { token, password: next })).toEqual({ ok: true, login: `${tag}-aaud` });
+      expect(await completeReset(admin, { token, password: next }, client(ANON_KEY))).toEqual({ ok: true, login: `${tag}-aaud`, sessionsEnded: true });
       expect(await canSignIn(emailOf("aAud"), passwords["aAud"] ?? "")).toBe(false);
       expect(await canSignIn(emailOf("aAud"), next)).toBe(true);
       const again = newPassword();
-      expect(await completeReset(admin, { token, password: again })).toEqual({ ok: false, error: "invalid_link" });
+      expect(await completeReset(admin, { token, password: again }, client(ANON_KEY))).toEqual({ ok: false, error: "invalid_link" });
       expect(await canSignIn(emailOf("aAud"), again)).toBe(false);
       expect(await canSignIn(emailOf("aAud"), next)).toBe(true);
     });
@@ -265,9 +265,9 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
     it("a newer reset link cancels the earlier one; an expired one is refused", async () => {
       const first = await createResetLink(user("aHead"), uid("aAud"));
       const second = await createResetLink(user("aHead"), uid("aAud"));
-      expect(await completeReset(admin, { token: first.token, password: newPassword() })).toEqual({ ok: false, error: "invalid_link" });
+      expect(await completeReset(admin, { token: first.token, password: newPassword() }, client(ANON_KEY))).toEqual({ ok: false, error: "invalid_link" });
       await admin.from("account_links").update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq("token_hash", await hashToken(second.token));
-      expect(await completeReset(admin, { token: second.token, password: newPassword() })).toEqual({ ok: false, error: "invalid_link" });
+      expect(await completeReset(admin, { token: second.token, password: newPassword() }, client(ANON_KEY))).toEqual({ ok: false, error: "invalid_link" });
     });
 
     it("a reset link cannot be used as an invitation", async () => {
@@ -347,6 +347,59 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
       expect((await user("aHead2").from("account_links").select("id")).data).toEqual([]);
       expect((await user("aHead2").from("user_roles").update({ role: "head" }).eq("user_id", uid("aSpec")).select("user_id")).data ?? []).toEqual([]);
       expect(await disabledAt("aHead")).toBeNull();
+    });
+  });
+
+  // Last: it changes the temporary portal admin's password and closes that account's sessions.
+  describe("portal admin resets own password", () => {
+    const ownLinks = async () =>
+      (await admin.from("account_links").select("id, created_by, expires_at, used_at, revoked_at").eq("kind", "reset").eq("user_id", uid("aPortal")).order("created_at")).data ?? [];
+
+    it("head, specialist and auditor cannot generate a portal admin's reset link", async () => {
+      for (const key of ["aHead", "aSpec", "aAud", "bHead"]) {
+        await expect(createOwnAdminResetLink(user(key), uid(key))).rejects.toThrow("Только для администратора портала");
+        await expect(createOwnAdminResetLink(user(key), uid("aPortal"))).rejects.toThrow();
+        await expect(createResetLink(user(key), uid("aPortal"))).rejects.toThrow();
+      }
+      expectDenied(await anon.rpc("create_account_link", { _kind: "reset", _token_hash: await hashToken(newToken()), _user_id: uid("aPortal") }));
+      expect(await ownLinks()).toEqual([]);
+    });
+
+    it("the portal admin's link is for their own account and lives at most 24 hours", async () => {
+      const before = Date.now();
+      const { token } = await createOwnAdminResetLink(user("aPortal"), uid("aPortal"));
+      const row = await linkRow(token);
+      expect(row).toMatchObject({ kind: "reset", user_id: uid("aPortal"), created_by: uid("aPortal"), used_at: null, revoked_at: null });
+      const ttl = new Date(row?.expires_at ?? 0).getTime() - before;
+      expect(ttl).toBeGreaterThan(0);
+      expect(ttl).toBeLessThanOrEqual(24 * 3600_000 + 60_000);
+    });
+
+    it("a new link revokes the unused earlier one; revoked and expired links are refused", async () => {
+      const first = (await ownLinks())[0];
+      const second = await createOwnAdminResetLink(user("aPortal"), uid("aPortal"));
+      const rows = await ownLinks();
+      expect(rows).toHaveLength(2);
+      expect(rows.find((r) => r.id === first?.id)?.revoked_at).not.toBeNull();
+      expect(rows.filter((r) => !r.revoked_at && !r.used_at)).toHaveLength(1);
+      await admin.from("account_links").update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq("token_hash", await hashToken(second.token));
+      expect(await readLink(admin, second.token)).toBeNull();
+      expect(await completeReset(admin, { token: second.token, password: newPassword() }, client(ANON_KEY))).toEqual({ ok: false, error: "invalid_link" });
+      expect(await canSignIn(emailOf("aPortal"), passwords["aPortal"] ?? "")).toBe(true);
+    });
+
+    it("the link works once, replaces the password and closes every earlier session", async () => {
+      const other = client(ANON_KEY);
+      expect((await other.auth.signInWithPassword({ email: emailOf("aPortal"), password: passwords["aPortal"] ?? "" })).error).toBeNull();
+      const { token } = await createOwnAdminResetLink(user("aPortal"), uid("aPortal"));
+      const next = newPassword();
+      expect(await completeReset(admin, { token, password: next }, client(ANON_KEY))).toEqual({ ok: true, login: `${tag}-aportal`, sessionsEnded: true });
+      expect(await canSignIn(emailOf("aPortal"), passwords["aPortal"] ?? "")).toBe(false);
+      expect((await user("aPortal").auth.refreshSession()).error).not.toBeNull();
+      expect((await other.auth.refreshSession()).error).not.toBeNull();
+      expect(await completeReset(admin, { token, password: newPassword() }, client(ANON_KEY))).toEqual({ ok: false, error: "invalid_link" });
+      expect(await readLink(admin, token)).toBeNull();
+      expect(await canSignIn(emailOf("aPortal"), next)).toBe(true);
     });
   });
 });

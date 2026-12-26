@@ -35,6 +35,7 @@ function AccountLinkPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [doneLogin, setDoneLogin] = useState<string | null>(null);
+  const [sessionsLeft, setSessionsLeft] = useState(false);
 
   useEffect(() => {
     const t = window.location.hash.slice(1);
@@ -57,7 +58,7 @@ function AccountLinkPage() {
       const res = parsed?.success
         ? await accept({ data: { token, login: parsed.data, password } })
         : await reset({ data: { token, password } });
-      if (res.ok) setDoneLogin(res.login);
+      if (res.ok) { setDoneLogin(res.login); setSessionsLeft(res.sessionsEnded === false); }
       else { setError(LINK_ERROR_TEXT[res.error]); if (res.error === "invalid_link") setInfo(null); }
     } catch { setError(LINK_ERROR_TEXT.failed); }
     finally { setBusy(false); }
@@ -74,6 +75,7 @@ function AccountLinkPage() {
           <div>
             <h1 className="mb-1 text-base font-semibold">Готово</h1>
             <p className="mb-4 text-xs text-muted-foreground">{info?.kind === "invite" ? "Учётная запись создана." : "Новый пароль сохранён."} Ваш логин: <span className="font-mono text-foreground">{doneLogin}</span></p>
+            {sessionsLeft && <p className="mb-4 text-xs text-destructive">Прежние входы в учётную запись закрыть не удалось. Войдите и выйдите на каждом устройстве, где она была открыта.</p>}
             <a href="/app" className="flex h-9 w-full items-center justify-center rounded-sm bg-primary text-sm font-medium text-primary-foreground">Войти</a>
           </div>
         ) : info === undefined ? (

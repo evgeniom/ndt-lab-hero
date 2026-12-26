@@ -7,6 +7,7 @@
 - [x] Phase 3: separate data per lab (equipment, tests, audits, CAPA, tasks in DB)
 - [x] P0 isolation: lab_id protection, per-lab settings and roles, minimal grants, isolation tests
 - [x] P0 accounts: one-time invitation links, password reset by link, disabling staff, test passwords replaced
+- [x] Portal admin resets own password by a one-time link from /admin; a reset closes earlier sessions
 - [ ] Email delivery of invitations and reset links (waits on the owner's sender domain; links are copied by hand until then)
 - [ ] Owner decision: replace the portal admin's own password; replace demo equipment with fictional data
 - [ ] Phase 4: equipment import (.xlsx/.csv) in Settings

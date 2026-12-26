@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccess } from "@/lib/roles";
 import { reviewRequest } from "@/lib/portal.functions";
-import { createPasswordResetLinkByLogin } from "@/lib/accounts.functions";
+import { createOwnPasswordResetLink, createPasswordResetLinkByLogin } from "@/lib/accounts.functions";
 import { LinkBox, errText } from "@/components/account-dialogs";
 
 export const Route = createFileRoute("/admin")({
@@ -45,6 +45,15 @@ function AdminPage() {
   const resetByLogin = useServerFn(createPasswordResetLinkByLogin);
   const [resetLogin, setResetLogin] = useState("");
   const [resetToken, setResetToken] = useState<string | null>(null);
+  const resetOwn = useServerFn(createOwnPasswordResetLink);
+  const [ownToken, setOwnToken] = useState<string | null>(null);
+  const [ownBusy, setOwnBusy] = useState(false);
+  const makeOwnReset = async () => {
+    setOwnToken(null); setOwnBusy(true);
+    try { setOwnToken((await resetOwn()).token); }
+    catch (err) { setMsg(errText(err)); }
+    finally { setOwnBusy(false); }
+  };
   const makeReset = async () => {
     setResetToken(null);
     try { setResetToken((await resetByLogin({ data: { login: resetLogin } })).token); }
@@ -112,6 +121,15 @@ function AdminPage() {
             <Button size="sm" className="shrink-0" disabled={resetLogin.trim().length < 3} onClick={makeReset}>Создать ссылку</Button>
           </div>
           {resetToken && <LinkBox token={resetToken} note="Передайте ссылку владельцу учётной записи: по ней он сам задаст новый пароль. Ссылка одноразовая и действует 24 ч." />}
+        </div>
+      </div>
+
+      <div className="mb-6 rounded-sm border bg-card shadow-panel">
+        <div className="border-b px-3 py-2 text-[10px] font-semibold uppercase text-muted-foreground">Мой пароль администратора портала</div>
+        <div className="space-y-3 p-3 text-xs">
+          <p className="max-w-2xl text-muted-foreground">Создаёт одноразовую ссылку для смены вашего собственного пароля. Ссылка действует 24 ч и видна только здесь, пока открыта эта страница; новая ссылка отменяет предыдущую. После смены пароля все прежние входы в учётную запись закрываются.</p>
+          <Button size="sm" disabled={ownBusy} onClick={makeOwnReset}>Создать ссылку для сброса моего пароля</Button>
+          {ownToken && <LinkBox token={ownToken} note="Откройте ссылку сами и задайте новый пароль. Никому её не передавайте: ссылка одноразовая и действует 24 ч." />}
         </div>
       </div>
 
