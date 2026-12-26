@@ -143,10 +143,10 @@ function EquipmentPage() {
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="relative w-72"><Search className="absolute left-2.5 top-2 size-4 text-muted-foreground" /><input aria-label="Поиск по реестру" className={`${inputCls} pl-8`} placeholder="Название, модель, номер…" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-        <select aria-label="Метод" className={`${inputCls} w-40`} value={method} onChange={(e) => setMethod(e.target.value)}>
+        <select aria-label="Метод" className={`${inputCls.replace(" w-full", "")} w-40`} value={method} onChange={(e) => setMethod(e.target.value)}>
           <option value="all">Все методы</option>{METHODS.map((m) => <option key={m}>{m}</option>)}
         </select>
-        <select aria-label="Статус срока" className={`${inputCls} w-44`} value={due} onChange={(e) => setDue(e.target.value as Due | "all")}>
+        <select aria-label="Статус срока" className={`${inputCls.replace(" w-full", "")} w-44`} value={due} onChange={(e) => setDue(e.target.value as Due | "all")}>
           {FILTERS.map((f) => <option key={f} value={f}>{f === "all" ? "Все статусы" : DUE_TITLE[f]}</option>)}
         </select>
         <span className="ml-auto text-xs text-muted-foreground">Показано {rows.length} из {view.length}</span>

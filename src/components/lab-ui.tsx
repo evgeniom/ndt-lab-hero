@@ -75,8 +75,8 @@ export function downloadBlob(blob: Blob, filename: string) {
 
 async function readMatrix(file: File): Promise<Matrix> {
   if (/\.xlsx$/i.test(file.name)) {
-    const { default: readXlsxFile } = await import("read-excel-file/browser");
-    return (await readXlsxFile(file)) as Matrix;
+    const { readSheet } = await import("read-excel-file/browser");
+    return await readSheet(file);
   }
   return parseCsv(await file.text());
 }

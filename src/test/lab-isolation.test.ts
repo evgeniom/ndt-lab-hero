@@ -117,8 +117,8 @@ describe.skipIf(!enabled)("P0: isolation of two labs", () => {
     const seed = await Promise.all([
       admin.from("lab_settings").insert([{ lab_id: labA, data: { labCode: "A" } }, { lab_id: labB, data: { labCode: "B" } }]),
       admin.from("lab_data").insert([
-        { lab_id: labA, kind: "equipment", items: [{ id: "a" }] },
-        { lab_id: labB, kind: "equipment", items: [{ id: "b" }] },
+        { lab_id: labA, kind: "tasks", items: [{ id: "a" }] },
+        { lab_id: labB, kind: "tasks", items: [{ id: "b" }] },
       ]),
     ]);
     for (const s of seed) if (s.error) throw new Error(`seed: ${s.error.message}`);
@@ -182,16 +182,16 @@ describe.skipIf(!enabled)("P0: isolation of two labs", () => {
   describe.each(["aHead", "aSpec"])("%s cannot write lab_data of lab B", (who) => {
     it("update, upsert and insert are refused and lab B data is unchanged", async () => {
       expect(rows(await user(who).from("lab_data").update({ items: [{ id: "hacked" }] }).eq("lab_id", labB).select("lab_id"))).toEqual([]);
-      expectDenied(await user(who).from("lab_data").upsert({ lab_id: labB, kind: "equipment", items: [{ id: "hacked" }] }));
+      expectDenied(await user(who).from("lab_data").upsert({ lab_id: labB, kind: "tasks", items: [{ id: "hacked" }] }));
       expectDenied(await user(who).from("lab_data").insert({ lab_id: labB, kind: "tests", items: [{ id: "hacked" }] }));
       expectDenied(await user(who).from("lab_data").delete().eq("lab_id", labB));
       const b = rows(await admin.from("lab_data").select("kind, items").eq("lab_id", labB));
-      expect(b).toEqual([{ kind: "equipment", items: [{ id: "b" }] }]);
+      expect(b).toEqual([{ kind: "tasks", items: [{ id: "b" }] }]);
     });
   });
 
   it("specialist A can write lab_data of own lab (control)", async () => {
-    const res = await user("aSpec").from("lab_data").update({ items: [{ id: "a2" }] }).eq("lab_id", labA).eq("kind", "equipment").select("lab_id");
+    const res = await user("aSpec").from("lab_data").update({ items: [{ id: "a2" }] }).eq("lab_id", labA).eq("kind", "tasks").select("lab_id");
     expect(rows(res)).toHaveLength(1);
   });
 

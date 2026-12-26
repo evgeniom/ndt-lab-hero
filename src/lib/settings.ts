@@ -21,13 +21,13 @@ export type AppSettings = {
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  labName: "Лаборатория НК",
-  labCode: "ЛНК-017",
-  accreditation: "RA.RU.21АБ17",
+  labName: "",
+  labCode: "",
+  accreditation: "",
   verifyWarnDays: 30,
   certWarnDays: 60,
   blockOverdue: true,
-  protocolPrefix: "П",
+  protocolPrefix: "",
   requireSecondSign: true,
   lockApproved: true,
   defaultTheme: "light",

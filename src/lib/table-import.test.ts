@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkEquipment, checkPersonnel, normalizeDate, parseCsv, toCsv } from "./table-import";
+import { certificateKey, checkEquipment, checkPersonnel, normalizeDate, parseCsv, toCsv } from "./table-import";
 
 describe("reading tables", () => {
   it("reads ; and , separated CSV with quotes and a BOM", () => {
@@ -71,6 +71,14 @@ describe("personnel import", () => {
     expect(r.rows[1]?.errors).toEqual(["ФИО: не заполнено", "Дата выдачи: не заполнено"]);
     expect(r.rows[2]?.errors).toEqual([]);
     expect(r.rows[3]?.errors).toEqual(["Сертификат повторяется в файле"]);
+  });
+});
+
+describe("personnel import against the register", () => {
+  it("a certificate that is already in the register is refused", () => {
+    const header = ["full_name", "method", "level", "certificate_number", "issued_on", "expires_on"];
+    const r = checkPersonnel([header, ["Jan Nowy", "VT", "2", "C-1", "2025-01-01", "2030-01-01"], ["Jan Nowy", "RT", "2", "C-1", "2025-01-01", "2030-01-01"]], [certificateKey("jan nowy ", "VT", "c-1")]);
+    expect(r.rows.map((x) => x.errors)).toEqual([["Такой сертификат уже есть в реестре"], []]);
   });
 });
 

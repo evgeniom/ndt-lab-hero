@@ -9,8 +9,9 @@
 - [x] P0 accounts: one-time invitation links, password reset by link, disabling staff, test passwords replaced
 - [x] Portal admin resets own password by a one-time link from /admin; a reset closes earlier sessions
 - [x] P0 MVP row tables: equipment, calibrations, personnel, certificates, tests, protocols, reminders, audit log; frozen approved protocols; tests
-- [ ] Switch workspace screens (equipment, tests, dashboard) from lab_data blocks to the row tables, then close lab_data for writing (quality/CAPA and tasks have no row tables yet)
+- [x] P1 items 12-16: equipment and personnel registers with import, in-app reminders and journal, VT/RT journals with PDF and head-only approval, fictional demo with reset
+- [ ] Row tables for quality/CAPA and tasks, then close lab_data for writing completely
 - [ ] Email delivery of invitations and reset links (waits on the owner's sender domain; links are copied by hand until then)
-- [ ] Owner decision: replace the portal admin's own password; replace demo equipment with fictional data
+- [ ] Owner decision: rename the demo laboratory and its head shown in the workspace (lab row and the owner's account were left untouched)
 - [ ] Phase 4: equipment import (.xlsx/.csv) in Settings
 - [ ] Phase 5: translate working area into 6 languages

@@ -9,7 +9,7 @@ import { DUE_TITLE, DUE_TONE, METHODS, currentCertificates, daysBetween, dueOf, 
 import { db, dbErrorText, refreshReminders, useRowAccess, useRows, type Certificate } from "@/lib/lab-rows";
 import { useAccess } from "@/lib/roles";
 import { useSettings } from "@/lib/settings";
-import { checkPersonnel, toCsv, type PersonnelImport } from "@/lib/table-import";
+import { certificateKey, checkPersonnel, toCsv, type PersonnelImport } from "@/lib/table-import";
 
 export const Route = createFileRoute("/personnel")({
   head: () => ({
@@ -218,7 +218,7 @@ function PersonnelPage() {
         onClose={() => setImporting(false)}
         title="Импорт персонала и сертификатов"
         templates={[{ href: "/downloads/personnel-import-template.xlsx", label: "Шаблон Excel" }, { href: "/downloads/personnel-import-template.csv", label: "Шаблон CSV" }]}
-        check={checkPersonnel}
+        check={(m) => checkPersonnel(m, certificates.rows.map((c) => certificateKey(personnel.rows.find((p) => p.id === c.personnel_id)?.full_name ?? "", c.method, c.certificate_number)))}
         columns={[{ key: "full_name", label: "ФИО" }, { key: "position", label: "Должность" }, { key: "method", label: "Метод" }, { key: "level", label: "Уровень" }, { key: "certificate_number", label: "Сертификат №" }, { key: "issued_on", label: "Выдан" }, { key: "expires_on", label: "Действует до" }]}
         onSave={saveImport}
       />

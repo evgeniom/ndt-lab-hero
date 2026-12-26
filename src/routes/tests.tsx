@@ -228,7 +228,7 @@ function TestsPage() {
         </table>
       </div>
 
-      <Modal open={!!open} onClose={close} wide title={open?.id ? `Испытание ${open.form.method}` : `Новое испытание ${open?.form.method ?? ""}`} description={open ? METHOD_TITLE[open.form.method] : undefined}>
+      <Modal open={!!open} onClose={close} wide title={open?.id ? `Испытание ${open.form.method}` : `Новое испытание ${open?.form.method ?? ""}`} description={open ? METHOD_TITLE[open.form.method] : ""}>
         {open && (
           <div className="space-y-4">
             {locked && <div className="rounded-sm border bg-muted/40 px-3 py-2 text-xs">Протокол утверждён, поэтому испытание изменить нельзя. Исправление вносится новой версией протокола с причиной.</div>}

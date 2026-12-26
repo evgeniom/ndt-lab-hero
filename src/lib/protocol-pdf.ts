@@ -73,6 +73,7 @@ export async function buildProtocolPdf(d: ProtocolPdfData, fonts?: { regular: Ar
   const rule = () => { page.drawLine({ start: { x: left, y }, end: { x: right, y }, thickness: 0.7, color: line }); };
 
   put(d.labName || "Laboratory", left, 11, bold);
+  y -= 13;
   put(`Accreditation: ${d.accreditation || "—"}`, left, 8, regular, soft);
   y -= 12; rule(); y -= 34;
   put(`${t.title} (${d.method})`, left, 16, bold);

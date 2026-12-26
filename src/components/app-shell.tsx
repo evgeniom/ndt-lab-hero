@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  BarChart3, Bell, ClipboardList, FlaskConical, LogOut, Menu, Moon, Search,
+  BarChart3, Bell, BellRing, ClipboardList, IdCard, FlaskConical, LogOut, Menu, Moon, Search,
   Globe, KeyRound, Settings, ShieldCheck, Sun, Users, Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,12 +9,15 @@ import { RecoveryCodeDialog } from "@/components/account-dialogs";
 import { ROLE_TITLE, useAccess } from "@/lib/roles";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchSettings, readSettings, useSettings } from "@/lib/settings";
+import { refreshReminders } from "@/lib/lab-rows";
 
 const nav = [
   { to: "/app", icon: BarChart3, label: "Дашборд", sub: "Обзор лаборатории" },
-  { to: "/tests", icon: ClipboardList, label: "Журнал испытаний", sub: "Реестр протоколов" },
-  { to: "/equipment", icon: Wrench, label: "Оборудование и поверки", sub: "Метрологический парк" },
-  { to: "/access", icon: Users, label: "Специалисты и аттестация", sub: "Роли и права доступа" },
+  { to: "/tests", icon: ClipboardList, label: "Журнал испытаний", sub: "Журналы VT и RT, протоколы" },
+  { to: "/equipment", icon: Wrench, label: "Оборудование и поверки", sub: "Реестр и сроки калибровки" },
+  { to: "/personnel", icon: IdCard, label: "Персонал и сертификаты", sub: "Методы, уровни, сроки" },
+  { to: "/reminders", icon: BellRing, label: "Напоминания", sub: "Сроки и журнал напоминаний" },
+  { to: "/access", icon: Users, label: "Учётные записи и права", sub: "Роли и права доступа" },
   { to: "/quality", icon: ShieldCheck, label: "Качество и аудит ISO 17025", sub: "СМК и несоответствия" },
   { to: "/settings", icon: Settings, label: "Настройки", sub: "Учётные записи и параметры" },
   { to: "/admin", icon: Globe, label: "Портал", sub: "Заявки лабораторий и новости" },
@@ -38,6 +41,18 @@ export function AppShell({
   const [portalAdmin, setPortalAdmin] = useState(false);
   useEffect(() => { void supabase.rpc("is_portal_admin", { _user_id: user.id }).then(({ data }) => setPortalAdmin(!!data)); }, [user.id]);
   const items = nav.filter((n) => (n.to !== "/settings" || can("roles.manage")) && (n.to !== "/admin" || portalAdmin));
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!labId) return;
+    let alive = true;
+    void refreshReminders(labId).then(async () => {
+      let q = supabase.from("reminders").select("id", { count: "exact", head: true }).eq("lab_id", labId).is("deleted_at", null).neq("status", "dismissed");
+      if (user.role !== "head") q = q.eq("responsible_user_id", user.id);
+      const { count } = await q;
+      if (alive) setUnread(count ?? 0);
+    });
+    return () => { alive = false; };
+  }, [labId, user.id, user.role]);
   const online = people.filter((p) => p.online).length;
   const [dark, setDark] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -84,14 +99,14 @@ export function AppShell({
           <div className="min-w-0 text-xs text-muted-foreground">{displayLabName} <span className="px-1">/</span> <strong className="text-foreground">{breadcrumb}</strong></div>
           <div className="relative ml-auto w-[320px]"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><input className="h-9 w-full rounded-sm border bg-background pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-ring" placeholder={searchPlaceholder} /></div>
           <div className="flex items-center rounded-sm border bg-background p-0.5"><Button variant={!dark ? "secondary" : "ghost"} size="icon" onClick={() => setDark(false)} className="size-7" title="Светлая тема"><Sun className="size-3.5" /></Button><Button variant={dark ? "secondary" : "ghost"} size="icon" onClick={() => setDark(true)} className="size-7" title="Тёмная тема"><Moon className="size-3.5" /></Button></div>
-          <Button variant="ghost" size="icon" className="relative size-9"><Bell className="size-4" /><span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-destructive" /></Button>
+          <Button asChild variant="ghost" size="icon" className="relative size-9"><Link to="/reminders" aria-label={`Напоминания: ${unread}`} title="Напоминания о сроках"><Bell className="size-4" />{unread > 0 && <span data-testid="reminder-count" className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-bold text-white">{unread}</span>}</Link></Button>
         </header>
 
         <main className="flex-1 overflow-auto bg-muted/30 p-5">
           <div className="mx-auto max-w-[1720px]">{children}</div>
         </main>
         <RecoveryCodeDialog open={recoveryOpen} onClose={() => setRecoveryOpen(false)} />
-        <footer className="flex h-7 shrink-0 items-center gap-5 border-t bg-card px-4 text-[9px] text-muted-foreground"><span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-success" />Система работает штатно</span><span>Последняя синхронизация: 22:15</span><span>ISO/IEC 17025:2017</span><span className="ml-auto">БД: подключено · v2.8.4</span></footer>
+        <footer className="flex h-7 shrink-0 items-center gap-5 border-t bg-card px-4 text-[9px] text-muted-foreground"><span>ISO/IEC 17025:2017</span><span className="ml-auto">Lab Master</span></footer>
       </div>
     </div>
   );

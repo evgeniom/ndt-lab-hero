@@ -100,12 +100,13 @@ describe.skipIf(!enabled)("P0: MVP row tables", () => {
     const lab_id = lab[l];
     const eq = await ins(who, "equipment", { lab_id, name: `Illuminator ${l}`, method: "RT", serial_number: `SN-${l}` });
     const cal = await ins(who, "calibrations", { lab_id, equipment_id: eq["id"], calibrated_on: "2026-01-10", next_due_on: "2027-01-10", organization: "Cal Lab", certificate_number: `C-${l}` });
+    const cal2 = await ins(who, "calibrations", { lab_id, equipment_id: eq["id"], calibrated_on: "2025-01-10", next_due_on: "2026-01-09" });
     const per = await ins(who, "personnel", { lab_id, full_name: `Inspector ${l}`, position: "NDT technician" });
     const cert = await ins(who, "certificates", { lab_id, personnel_id: per["id"], method: "VT", level: 2, sector: "Welds", certificate_number: `EN-${l}`, issued_on: "2025-03-01", expires_on: "2030-03-01", certification_body: "Cert Body" });
     const test = await ins(who, "tests", { lab_id, method: "VT", object: `Weld ${l}`, tested_on: "2026-05-05", personnel_id: per["id"], equipment_id: eq["id"], result: "accept" });
     const prot = await ins(who, "protocols", { lab_id, test_id: test["id"], protocol_number: `SEED-${l}`, content: { note: l } });
     const rem = await ins(who, "reminders", { lab_id, kind: "calibration", calibration_id: cal["id"], remind_on: "2026-12-10" });
-    seed[l] = { equipment: eq["id"], calibrations: cal["id"], personnel: per["id"], certificates: cert["id"], tests: test["id"], protocols: prot["id"], reminders: rem["id"] };
+    seed[l] = { equipment: eq["id"], calibrations: cal["id"], personnel: per["id"], certificates: cert["id"], tests: test["id"], protocols: prot["id"], reminders: rem["id"], calibration_free: cal2["id"] };
   }
 
   /** A valid row for each table that points only at rows of `target`'s lab. */
@@ -117,7 +118,7 @@ describe.skipIf(!enabled)("P0: MVP row tables", () => {
       case "calibrations": return { lab_id, equipment_id: s["equipment"], calibrated_on: "2026-02-01" };
       case "personnel": return { lab_id, full_name: "Intruder" };
       case "certificates": return { lab_id, personnel_id: s["personnel"], method: "RT", level: 1, certificate_number: "X-1", issued_on: "2026-01-01", expires_on: "2027-01-01" };
-      case "tests": return { lab_id, method: "RT", object: "Intruder", tested_on: "2026-06-01" };
+      case "tests": return { lab_id, method: "VT", object: "Intruder", tested_on: "2026-06-01", personnel_id: s["personnel"], equipment_id: s["equipment"] };
       case "protocols": return { lab_id, test_id: s["tests"], protocol_number: `INTRUDER-${crypto.randomUUID()}` };
       default: return { lab_id, kind: "certificate", certificate_id: s["certificates"], remind_on: "2026-11-01" };
     }
@@ -216,7 +217,7 @@ describe.skipIf(!enabled)("P0: MVP row tables", () => {
       ["certificate of level 4", "certificates", () => ({ ...validRow("certificates", "A"), level: 4 }), CHECK],
       ["equipment of an unknown status", "equipment", () => ({ lab_id: lab.A, name: "X", status: "lost" }), CHECK],
       ["test with an unknown result", "tests", () => ({ ...validRow("tests", "A"), result: "maybe" }), CHECK],
-      ["approved test without a result", "tests", () => ({ ...validRow("tests", "A"), status: "approved" }), CHECK],
+      ["test approved directly instead of through its protocol", "tests", () => ({ ...validRow("tests", "A"), status: "approved", result: "accept" }), DENIED],
       ["equipment without a name", "equipment", () => ({ lab_id: lab.A }), NOT_NULL],
       ["equipment with a blank name", "equipment", () => ({ lab_id: lab.A, name: "  " }), CHECK],
       ["certificate without an expiry date", "certificates", () => { const r = validRow("certificates", "A"); delete r["expires_on"]; return r; }, NOT_NULL],
@@ -240,7 +241,7 @@ describe.skipIf(!enabled)("P0: MVP row tables", () => {
       ["test by lab B personnel", "tests", () => ({ ...validRow("tests", "A"), personnel_id: seed.B["personnel"] })],
       ["test with lab B equipment", "tests", () => ({ ...validRow("tests", "A"), equipment_id: seed.B["equipment"] })],
       ["protocol of a lab B test", "protocols", () => ({ ...validRow("protocols", "A"), test_id: seed.B["tests"] })],
-      ["reminder for a lab B calibration", "reminders", () => ({ lab_id: lab.A, kind: "calibration", calibration_id: seed.B["calibrations"], remind_on: "2026-11-01" })],
+      ["reminder for a lab B calibration", "reminders", () => ({ lab_id: lab.A, kind: "calibration", calibration_id: seed.B["calibration_free"], remind_on: "2026-11-01" })],
       ["reminder for a lab B certificate", "reminders", () => ({ lab_id: lab.A, kind: "certificate", certificate_id: seed.B["certificates"], remind_on: "2026-11-01" })],
       ["personnel linked to a lab B account", "personnel", () => ({ lab_id: lab.A, full_name: "X", user_id: uid("bSpec") })],
     ];
@@ -377,9 +378,9 @@ describe.skipIf(!enabled)("P0: MVP row tables", () => {
     it("records approval and superseding of a protocol", async () => {
       const p = await ins("aSpec", "protocols", { lab_id: lab.A, test_id: seed.A["tests"], protocol_number: `AUD-${tag}` });
       one(await user("aHead").from("protocols").update({ status: "approved" }).eq("id", p["id"]).select("id"));
-      await ins("aSpec", "protocols", { lab_id: lab.A, test_id: seed.A["tests"], protocol_number: `AUD-${tag}`, version: 2, previous_version_id: p["id"], correction_reason: "Fix", status: "approved" });
+      await ins("aHead", "protocols", { lab_id: lab.A, test_id: seed.A["tests"], protocol_number: `AUD-${tag}`, version: 2, previous_version_id: p["id"], correction_reason: "Fix", status: "approved" });
       const l = rows(await log("protocols", p["id"]));
-      expect(l.map((r) => [r["action"], r["actor_id"]])).toEqual([["create", uid("aSpec")], ["approve", uid("aHead")], ["supersede", uid("aSpec")]]);
+      expect(l.map((r) => [r["action"], r["actor_id"]])).toEqual([["create", uid("aSpec")], ["approve", uid("aHead")], ["supersede", uid("aHead")]]);
     });
 
     it.each(ROW_TABLES)("every table writes to it: %s", async (t) => {

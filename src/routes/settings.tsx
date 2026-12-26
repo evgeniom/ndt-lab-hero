@@ -183,12 +183,12 @@ function AppSettingsForm({ labId, onSaved }: { labId: string | null; onSaved: (m
         <Section title="Метрология и аттестация">
           <Row label="Предупреждать об окончании поверки за, дн.">{num("verifyWarnDays", 1, 180)}</Row>
           <Row label="Предупреждать об окончании аттестации за, дн.">{num("certWarnDays", 1, 365)}</Row>
-          <Row label="Запрет испытаний просроченным оборудованием" hint="ISO/IEC 17025 п. 6.4.6">{tog("blockOverdue")}</Row>
+          <Row label="Запрет испытаний с просроченным оборудованием или сертификатом" hint="ISO/IEC 17025 п. 6.2, 6.4"><span className="text-xs text-muted-foreground">Всегда включён</span></Row>
         </Section>
         <Section title="Протоколы">
-          <Row label="Префикс номера протокола" hint="Пример: П-УЗК-0001/26"><input className={input} value={s.protocolPrefix} onChange={(e) => set("protocolPrefix", e.target.value)} /></Row>
-          <Row label="Утверждение вторым лицом" hint="Автор не может утвердить свой протокол">{tog("requireSecondSign")}</Row>
-          <Row label="Блокировать утверждённые протоколы">{tog("lockApproved")}</Row>
+          <Row label="Префикс номера протокола" hint="Необязательно. Номер: префикс-VT-0001/26"><input className={input} value={s.protocolPrefix} onChange={(e) => set("protocolPrefix", e.target.value)} /></Row>
+          <Row label="Кто утверждает протокол"><span className="text-xs text-muted-foreground">Только руководитель лаборатории</span></Row>
+          <Row label="Утверждённые протоколы" hint="Исправление — новой версией с причиной"><span className="text-xs text-muted-foreground">Не изменяются</span></Row>
         </Section>
         <Section title="Безопасность">
           <Row label="Автовыход при бездействии, мин">{num("sessionTimeoutMin", 5, 480)}</Row>
@@ -207,7 +207,8 @@ function AppSettingsForm({ labId, onSaved }: { labId: string | null; onSaved: (m
           </Row>
         </Section>
         <Section title="Уведомления">
-          <Row label="Дублировать уведомления на почту">{tog("notifyEmail")}</Row>
+          <Row label="Напоминания о сроках" hint="Показываются руководителю и ответственному"><span className="text-xs text-muted-foreground">Внутри системы</span></Row>
+          <Row label="Отправка на электронную почту" hint="Появится после подключения почтового домена"><span className="text-xs text-muted-foreground">Не подключена</span></Row>
         </Section>
       </div>
       <div className="mt-4 flex justify-end gap-2">

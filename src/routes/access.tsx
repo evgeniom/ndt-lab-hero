@@ -30,7 +30,7 @@ function AccessPage() {
   const onlineCount = people.filter((p) => p.online).length;
 
   return (
-    <AppShell active="Специалисты и аттестация" breadcrumb="Специалисты и права доступа" searchPlaceholder="Поиск по специалисту, роли…">
+    <AppShell active="Учётные записи и права" breadcrumb="Специалисты и права доступа" searchPlaceholder="Поиск по специалисту, роли…">
       <div className="mb-4 flex items-end justify-between">
         <div>
           <h1 className="text-lg font-bold">Специалисты и права доступа</h1>

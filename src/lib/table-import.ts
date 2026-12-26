@@ -135,7 +135,7 @@ const EQ_TITLES: Record<keyof EquipmentImport, string> = {
 
 /** Equipment rows with every problem listed per row; `existing` are inventory and serial numbers already in the register. */
 export function checkEquipment(matrix: Matrix, existing: { inventory: string[]; serial: string[] } = { inventory: [], serial: [] }): Checked<EquipmentImport> {
-  const { problems, lines, get, raw, fatal } = read(matrix, EQUIPMENT_COLUMNS, ["name"], EQ_TITLES);
+  const { problems, lines, get, raw, fatal } = read<keyof EquipmentImport>(matrix, EQUIPMENT_COLUMNS, ["name"], EQ_TITLES);
   if (fatal) return { rows: [], problems };
   const seenInv = new Set(existing.inventory.map(key).filter(Boolean));
   const seenSer = new Set(existing.serial.map(key).filter(Boolean));
@@ -179,10 +179,14 @@ const PER_TITLES: Record<keyof PersonnelImport, string> = {
 };
 
 /** Personnel rows; a row may carry one certificate, several rows with the same name add several certificates to one person. */
-export function checkPersonnel(matrix: Matrix): Checked<PersonnelImport> {
-  const { problems, lines, get, raw, fatal } = read(matrix, PERSONNEL_COLUMNS, ["full_name"], PER_TITLES);
+/** Key of a certificate for duplicate checks: person, method and number. */
+export const certificateKey = (fullName: string, method: string, number: string) => `${key(fullName)}|${method}|${key(number)}`;
+
+export function checkPersonnel(matrix: Matrix, existing: string[] = []): Checked<PersonnelImport> {
+  const { problems, lines, get, raw, fatal } = read<keyof PersonnelImport>(matrix, PERSONNEL_COLUMNS, ["full_name"], PER_TITLES);
   if (fatal) return { rows: [], problems };
   const seenCert = new Set<string>();
+  const known = new Set(existing);
   const rows = lines.map(({ line, cells }) => {
     const errors: string[] = [];
     const full_name = get(cells, "full_name");
@@ -201,8 +205,9 @@ export function checkPersonnel(matrix: Matrix): Checked<PersonnelImport> {
       issued_on = date(raw(cells, "issued_on"), "Дата выдачи", errors, true);
       expires_on = date(raw(cells, "expires_on"), "Дата окончания", errors, true);
       if (issued_on && expires_on && expires_on < issued_on) errors.push("Дата окончания раньше даты выдачи");
-      const k = `${key(full_name)}|${method}|${key(certificate_number)}`;
-      if (certificate_number && seenCert.has(k)) errors.push("Сертификат повторяется в файле");
+      const k = certificateKey(full_name, method, certificate_number);
+      if (certificate_number && known.has(k)) errors.push("Такой сертификат уже есть в реестре");
+      else if (certificate_number && seenCert.has(k)) errors.push("Сертификат повторяется в файле");
       seenCert.add(k);
     }
     const values: PersonnelImport = {

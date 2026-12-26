@@ -54,6 +54,14 @@ function AdminPage() {
     catch (err) { setMsg(errText(err)); }
     finally { setOwnBusy(false); }
   };
+  const [demoBusy, setDemoBusy] = useState(false);
+  const resetDemo = async () => {
+    if (!window.confirm("Все записи демо-лаборатории будут удалены и заменены исходными вымышленными данными. Продолжить?")) return;
+    setDemoBusy(true);
+    const { error } = await supabase.rpc("reset_demo_lab");
+    setDemoBusy(false);
+    setMsg(error ? "Не удалось сбросить демо-лабораторию" : "Демо-лаборатория возвращена к исходным вымышленным данным");
+  };
   const makeReset = async () => {
     setResetToken(null);
     try { setResetToken((await resetByLogin({ data: { login: resetLogin } })).token); }
@@ -130,6 +138,14 @@ function AdminPage() {
           <p className="max-w-2xl text-muted-foreground">Создаёт одноразовую ссылку для смены вашего собственного пароля. Ссылка действует 24 ч и видна только здесь, пока открыта эта страница; новая ссылка отменяет предыдущую. После смены пароля все прежние входы в учётную запись закрываются.</p>
           <Button size="sm" disabled={ownBusy} onClick={makeOwnReset}>Создать ссылку для сброса моего пароля</Button>
           {ownToken && <LinkBox token={ownToken} note="Откройте ссылку сами и задайте новый пароль. Никому её не передавайте: ссылка одноразовая и действует 24 ч." />}
+        </div>
+      </div>
+
+      <div className="mb-6 rounded-sm border bg-card shadow-panel">
+        <div className="border-b px-3 py-2 text-[10px] font-semibold uppercase text-muted-foreground">Демо-лаборатория</div>
+        <div className="space-y-3 p-3 text-xs">
+          <p className="max-w-2xl text-muted-foreground">Демо-лаборатория заполнена полностью вымышленными данными: оборудование, калибровки, сотрудники, сертификаты, испытания, протоколы, напоминания. Сброс удаляет всё, что в ней изменили, и возвращает исходное состояние с датами относительно сегодняшнего дня.</p>
+          <Button size="sm" variant="outline" disabled={demoBusy} onClick={() => void resetDemo()}>Сбросить демо-лабораторию</Button>
         </div>
       </div>
 

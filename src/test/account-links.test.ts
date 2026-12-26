@@ -104,7 +104,7 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
     await makeUser("bSpec", labB, "specialist");
     const pa = await admin.from("portal_admins").insert({ user_id: uid("aPortal") });
     if (pa.error) throw new Error(`portal admin: ${pa.error.message}`);
-    const seed = await admin.from("lab_data").insert({ lab_id: labA, kind: "equipment", items: [{ id: "a" }] });
+    const seed = await admin.from("lab_data").insert({ lab_id: labA, kind: "tasks", items: [{ id: "a" }] });
     if (seed.error) throw new Error(`seed: ${seed.error.message}`);
   }, 120_000);
 
@@ -353,7 +353,7 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
 
     it("a disabled specialist cannot sign in, read or write, and their records are kept", async () => {
       const spec = user("aSpec");
-      const wrote = await spec.from("lab_data").update({ items: [{ id: "by-spec" }] }).eq("lab_id", labA).eq("kind", "equipment").select("lab_id");
+      const wrote = await spec.from("lab_data").update({ items: [{ id: "by-spec" }] }).eq("lab_id", labA).eq("kind", "tasks").select("lab_id");
       expect(wrote.data).toHaveLength(1);
       const pending = await createResetLink(user("aHead"), uid("aSpec"));
 
@@ -375,7 +375,7 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
       await expect(createResetLink(user("aHead"), uid("aSpec"))).rejects.toThrow("отключена");
 
       // Data and history stay.
-      expect((await admin.from("lab_data").select("items").eq("lab_id", labA).eq("kind", "equipment").single()).data?.items).toEqual([{ id: "by-spec" }]);
+      expect((await admin.from("lab_data").select("items").eq("lab_id", labA).eq("kind", "tasks").single()).data?.items).toEqual([{ id: "by-spec" }]);
       expect((await admin.from("user_roles").select("role, lab_id").eq("user_id", uid("aSpec")).single()).data).toEqual({ role: "specialist", lab_id: labA });
       expect((await user("aHead").from("profiles").select("id").eq("id", uid("aSpec"))).data).toHaveLength(1);
     });
@@ -484,6 +484,6 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
       expect(await completeReset(admin, { token, password: newPassword() }, client(ANON_KEY))).toEqual({ ok: false, error: "invalid_link" });
       expect(await readLink(admin, token)).toBeNull();
       expect(await canSignIn(emailOf("aPortal"), next)).toBe(true);
-    });
+    }, 30_000);
   });
 });

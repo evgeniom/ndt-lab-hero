@@ -261,7 +261,7 @@ function Splash({ visible }: { visible: boolean }) {
           NDT CONTROL
         </div>
         <div className="mt-1 text-[11px] tracking-[0.3em] text-white/50" style={{ animation: "splash-rise 600ms ease 400ms both" }}>
-          ЛАБОРАТОРИЯ НК · ЛНК-017
+          ПОРТАЛ ЛАБОРАТОРИЙ НК
         </div>
         <div className="mt-7 h-[3px] w-52 overflow-hidden rounded-full bg-white/10" style={{ animation: "splash-rise 500ms ease 550ms both" }}>
           <div className="h-full w-1/4 rounded-full bg-primary" style={{ animation: "splash-scan 1.1s ease-in-out infinite" }} />
@@ -297,12 +297,12 @@ function LoginScreen({ noProfile }: { noProfile: boolean }) {
       <form onSubmit={submit} className="w-[360px] rounded-sm border bg-card p-6 shadow-panel">
         <div className="mb-5 flex items-center gap-3">
           <div className="grid size-10 place-items-center rounded-sm bg-primary text-primary-foreground"><FlaskConical className="size-5" /></div>
-          <div><div className="text-sm font-bold tracking-wide">NDT CONTROL</div><div className="text-[10px] text-muted-foreground">ЛАБОРАТОРИЯ НК · ЛНК-017</div></div>
+          <div><div className="text-sm font-bold tracking-wide">NDT CONTROL</div><div className="text-[10px] text-muted-foreground">ПОРТАЛ ЛАБОРАТОРИЙ НК</div></div>
         </div>
         <h1 className="mb-1 text-base font-semibold">Вход в систему</h1>
         <p className="mb-4 text-xs text-muted-foreground">Логин и пароль вы задаёте сами по ссылке-приглашению от руководителя лаборатории.</p>
         <label className="mb-3 block text-xs"><span className="mb-1 block font-medium">Логин</span>
-          <input autoFocus autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} className="h-9 w-full rounded-sm border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" placeholder="например, ivanov" /></label>
+          <input autoFocus autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} className="h-9 w-full rounded-sm border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" placeholder="ваш логин" /></label>
         <label className="mb-4 block text-xs"><span className="mb-1 block font-medium">Пароль</span>
           <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-9 w-full rounded-sm border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" /></label>
         {error && <div className="mb-3 rounded-sm border border-red/40 bg-red/8 px-3 py-2 text-xs text-red">{error}</div>}
