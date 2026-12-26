@@ -15,7 +15,9 @@ import { Route as AccountLinkRouteImport } from './routes/account-link'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as EquipmentRouteImport } from './routes/equipment'
+import { Route as PersonnelRouteImport } from './routes/personnel'
 import { Route as QualityRouteImport } from './routes/quality'
+import { Route as RemindersRouteImport } from './routes/reminders'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TestsRouteImport } from './routes/tests'
 
@@ -49,9 +51,19 @@ const EquipmentRoute = EquipmentRouteImport.update({
   path: '/equipment',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PersonnelRoute = PersonnelRouteImport.update({
+  id: '/personnel',
+  path: '/personnel',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QualityRoute = QualityRouteImport.update({
   id: '/quality',
   path: '/quality',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RemindersRoute = RemindersRouteImport.update({
+  id: '/reminders',
+  path: '/reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -72,7 +84,9 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
   '/equipment': typeof EquipmentRoute
+  '/personnel': typeof PersonnelRoute
   '/quality': typeof QualityRoute
+  '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
   '/tests': typeof TestsRoute
 }
@@ -83,7 +97,9 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
   '/equipment': typeof EquipmentRoute
+  '/personnel': typeof PersonnelRoute
   '/quality': typeof QualityRoute
+  '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
   '/tests': typeof TestsRoute
 }
@@ -95,7 +111,9 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
   '/equipment': typeof EquipmentRoute
+  '/personnel': typeof PersonnelRoute
   '/quality': typeof QualityRoute
+  '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
   '/tests': typeof TestsRoute
 }
@@ -108,7 +126,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/equipment'
+    | '/personnel'
     | '/quality'
+    | '/reminders'
     | '/settings'
     | '/tests'
   fileRoutesByTo: FileRoutesByTo
@@ -119,7 +139,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/equipment'
+    | '/personnel'
     | '/quality'
+    | '/reminders'
     | '/settings'
     | '/tests'
   id:
@@ -130,7 +152,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/equipment'
+    | '/personnel'
     | '/quality'
+    | '/reminders'
     | '/settings'
     | '/tests'
   fileRoutesById: FileRoutesById
@@ -142,7 +166,9 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AppRoute: typeof AppRoute
   EquipmentRoute: typeof EquipmentRoute
+  PersonnelRoute: typeof PersonnelRoute
   QualityRoute: typeof QualityRoute
+  RemindersRoute: typeof RemindersRoute
   SettingsRoute: typeof SettingsRoute
   TestsRoute: typeof TestsRoute
 }
@@ -191,11 +217,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EquipmentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/personnel': {
+      id: '/personnel'
+      path: '/personnel'
+      fullPath: '/personnel'
+      preLoaderRoute: typeof PersonnelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/quality': {
       id: '/quality'
       path: '/quality'
       fullPath: '/quality'
       preLoaderRoute: typeof QualityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reminders': {
+      id: '/reminders'
+      path: '/reminders'
+      fullPath: '/reminders'
+      preLoaderRoute: typeof RemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -222,7 +262,9 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AppRoute: AppRoute,
   EquipmentRoute: EquipmentRoute,
+  PersonnelRoute: PersonnelRoute,
   QualityRoute: QualityRoute,
+  RemindersRoute: RemindersRoute,
   SettingsRoute: SettingsRoute,
   TestsRoute: TestsRoute,
 }

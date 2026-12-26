@@ -323,6 +323,7 @@ export type Database = {
           method: string | null
           model: string
           name: string
+          responsible_personnel_id: string | null
           serial_number: string
           status: string
           updated_at: string
@@ -343,6 +344,7 @@ export type Database = {
           method?: string | null
           model?: string
           name: string
+          responsible_personnel_id?: string | null
           serial_number?: string
           status?: string
           updated_at?: string
@@ -362,6 +364,7 @@ export type Database = {
           method?: string | null
           model?: string
           name?: string
+          responsible_personnel_id?: string | null
           serial_number?: string
           status?: string
           updated_at?: string
@@ -374,6 +377,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "labs"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_responsible_same_lab"
+            columns: ["responsible_personnel_id", "lab_id"]
+            isOneToOne: false
+            referencedRelation: "personnel"
+            referencedColumns: ["id", "lab_id"]
           },
         ]
       }
@@ -683,6 +693,7 @@ export type Database = {
         Row: {
           approved_at: string | null
           approved_by: string | null
+          approved_by_name: string | null
           content: NonNullable<Json>
           correction_reason: string | null
           created_at: string
@@ -703,6 +714,7 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
+          approved_by_name?: string | null
           content?: NonNullable<Json>
           correction_reason?: string | null
           created_at?: string
@@ -722,6 +734,7 @@ export type Database = {
         Update: {
           approved_at?: string | null
           approved_by?: string | null
+          approved_by_name?: string | null
           content?: NonNullable<Json>
           correction_reason?: string | null
           created_at?: string
@@ -769,11 +782,17 @@ export type Database = {
           created_at: string
           created_by: string | null
           deleted_at: string | null
+          due_on: string | null
           id: string
           kind: string
           lab_id: string
+          read_at: string | null
+          read_by: string | null
           remind_on: string
+          responsible_user_id: string | null
+          shown_at: string | null
           status: string
+          title: string
           updated_at: string
           updated_by: string | null
         }
@@ -784,11 +803,17 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          due_on?: string | null
           id?: string
           kind: string
           lab_id: string
+          read_at?: string | null
+          read_by?: string | null
           remind_on: string
+          responsible_user_id?: string | null
+          shown_at?: string | null
           status?: string
+          title?: string
           updated_at?: string
           updated_by?: string | null
         }
@@ -798,11 +823,17 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          due_on?: string | null
           id?: string
           kind?: string
           lab_id?: string
+          read_at?: string | null
+          read_by?: string | null
           remind_on?: string
+          responsible_user_id?: string | null
+          shown_at?: string | null
           status?: string
+          title?: string
           updated_at?: string
           updated_by?: string | null
         }
@@ -993,6 +1024,7 @@ export type Database = {
         }
         Returns: string
       }
+      generate_reminders: { Args: { _lab: string }; Returns: number }
       has_lab_role: {
         Args: {
           _lab_id: string
@@ -1008,10 +1040,23 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_equipment: { Args: { _rows: Json }; Returns: number }
       import_lab_data: { Args: { _lab_id: string }; Returns: Json }
+      import_personnel: { Args: { _rows: Json }; Returns: Json }
       is_portal_admin: { Args: { _user_id: string }; Returns: boolean }
+      log_export: {
+        Args: { _count: number; _entity_type: string }
+        Returns: undefined
+      }
+      mark_reminders: {
+        Args: { _ids: string[]; _read: boolean }
+        Returns: number
+      }
       member_lab_id: { Args: Record<PropertyKey, never>; Returns: string }
+      refresh_reminders: { Args: Record<PropertyKey, never>; Returns: number }
+      reset_demo_lab: { Args: { _lab_id?: string }; Returns: undefined }
       revoke_account_link: { Args: { _id: string }; Returns: undefined }
+      seed_demo_lab: { Args: { _lab: string }; Returns: undefined }
       session_is_live: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_member_disabled: {
         Args: { _disabled: boolean; _user_id: string }

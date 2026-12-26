@@ -1,0 +1,4 @@
+﻿full_name;position;method;level;sector;certificate_number;issued_on;expires_on;certification_body
+Jan Example;NDT technician;VT;2;Welds;CERT-0001;2024-05-01;2029-05-01;Example Certification Body
+Jan Example;NDT technician;RT;2;Welds;CERT-0002;2024-05-01;2029-05-01;Example Certification Body
+Anna Sample;Quality manager;;;;;;;

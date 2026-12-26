@@ -3,17 +3,17 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useAccess } from "@/lib/roles";
 
-export type LabDataKind = "equipment" | "tests" | "quality" | "tasks";
+/** Block storage that is still in use: quality records and tasks. Equipment and tests live in row tables. */
+export type LabDataKind = "quality" | "tasks";
 
-/** Per-lab dataset stored in the database. The demo lab falls back to sample data; real labs start empty. */
-export function pickInitial<T>(stored: T | undefined, isDemo: boolean, seed: T, empty: T): T {
-  if (stored !== undefined) return stored;
-  return isDemo ? seed : empty;
+/** What a lab sees before it saved anything: always the empty state, the demo lab included (its samples are stored rows). */
+export function pickInitial<T>(stored: T | undefined, empty: T): T {
+  return stored !== undefined ? stored : empty;
 }
 
-export function useLabData<T>(kind: LabDataKind, seed: T, empty: T): [T, (fn: T | ((p: T) => T)) => void, boolean] {
-  const { labId, isDemo, user } = useAccess();
-  const [value, setValue] = useState<T>(isDemo ? seed : empty);
+export function useLabData<T>(kind: LabDataKind, empty: T): [T, (fn: T | ((p: T) => T)) => void, boolean] {
+  const { labId, user } = useAccess();
+  const [value, setValue] = useState<T>(empty);
   const [ready, setReady] = useState(false);
   const canWrite = user.login !== "demo" && (user.role !== "auditor" || kind === "quality");
   const latest = useRef(value);
@@ -24,14 +24,14 @@ export function useLabData<T>(kind: LabDataKind, seed: T, empty: T): [T, (fn: T 
     if (!labId) { setValue(empty); setReady(true); return; }
     void supabase.from("lab_data").select("items").eq("lab_id", labId).eq("kind", kind).maybeSingle().then(({ data }) => {
       if (!alive) return;
-      const v = pickInitial(data ? (data.items as T) : undefined, isDemo, seed, empty);
+      const v = pickInitial(data ? (data.items as T) : undefined, empty);
       latest.current = v;
       setValue(v);
       setReady(true);
     });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [labId, kind, isDemo]);
+  }, [labId, kind]);
 
   const update = useCallback((fn: T | ((p: T) => T)) => {
     const next = typeof fn === "function" ? (fn as (p: T) => T)(latest.current) : fn;
