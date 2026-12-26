@@ -443,6 +443,7 @@ export type Database = {
       }
       is_portal_admin: { Args: { _user_id: string }; Returns: boolean }
       revoke_account_link: { Args: { _id: string }; Returns: undefined }
+      session_is_live: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_member_disabled: {
         Args: { _disabled: boolean; _user_id: string }
         Returns: undefined

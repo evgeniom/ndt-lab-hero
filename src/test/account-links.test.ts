@@ -395,6 +395,19 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
       const next = newPassword();
       expect(await completeReset(admin, { token, password: next }, client(ANON_KEY))).toEqual({ ok: true, login: `${tag}-aportal`, sessionsEnded: true });
       expect(await canSignIn(emailOf("aPortal"), passwords["aPortal"] ?? "")).toBe(false);
+      // The earlier sessions still hold unexpired access tokens: the database must refuse them at once.
+      for (const stale of [user("aPortal"), other]) {
+        expect((await stale.rpc("is_portal_admin", { _user_id: uid("aPortal") })).data).toBe(false);
+        expect((await stale.from("lab_data").select("lab_id")).data).toEqual([]);
+        await expect(createOwnAdminResetLink(stale, uid("aPortal"))).rejects.toThrow();
+        await expect(createResetLink(stale, uid("aPortal"))).rejects.toThrow();
+        await expect(createResetLink(stale, uid("bSpec"))).rejects.toThrow();
+      }
+      expect((await admin.from("account_links").select("id").eq("user_id", uid("aPortal")).is("used_at", null).is("revoked_at", null)).data).toEqual([]);
+      const live = client(ANON_KEY);
+      expect((await live.auth.signInWithPassword({ email: emailOf("aPortal"), password: next })).error).toBeNull();
+      expect((await live.rpc("is_portal_admin", { _user_id: uid("aPortal") })).data).toBe(true);
+      expect((await live.from("lab_data").select("lab_id")).data).toHaveLength(1);
       expect((await user("aPortal").auth.refreshSession()).error).not.toBeNull();
       expect((await other.auth.refreshSession()).error).not.toBeNull();
       expect(await completeReset(admin, { token, password: newPassword() }, client(ANON_KEY))).toEqual({ ok: false, error: "invalid_link" });
