@@ -47,8 +47,8 @@ function expectDenied(res: { error: { code?: string; message: string } | null })
 
 describe.skipIf(!enabled)("invitations, password reset and disabling staff", () => {
   const tag = `p0acc${Date.now().toString(36)}`;
-  const admin = client(SERVICE_KEY);
-  const anon = client(ANON_KEY);
+  let admin: Db;
+  let anon: Db;
   const userIds: string[] = [];
   const ids: Record<string, string> = {};
   const as: Record<string, Db> = {};
@@ -85,6 +85,8 @@ describe.skipIf(!enabled)("invitations, password reset and disabling staff", () 
   }
 
   beforeAll(async () => {
+    admin = client(SERVICE_KEY);
+    anon = client(ANON_KEY);
     const labs = await admin.from("labs").insert([
       { org_name: `Account test A ${tag}`, lab_name: `Lab A ${tag}`, head_name: "Test A" },
       { org_name: `Account test B ${tag}`, lab_name: `Lab B ${tag}`, head_name: "Test B" },
