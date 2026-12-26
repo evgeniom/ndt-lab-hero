@@ -272,6 +272,14 @@ describe.skipIf(!enabled)("P0: isolation of two labs", () => {
     expectDenied(await user("aHead").from("portal_admins").select("user_id"));
   });
 
+  it("lab staff cannot read registration requests or write portal news", async () => {
+    for (const who of ["aHead", "aSpec", "aAud"]) {
+      expect(rows(await user(who).from("lab_requests").select("id"))).toEqual([]);
+      expectDenied(await user(who).from("news_posts").insert({ title: `${tag}-hacked` }));
+    }
+    expect(rows(await admin.from("news_posts").select("id").eq("title", `${tag}-hacked`))).toEqual([]);
+  });
+
   describe("anon", () => {
     it("reads news_posts", async () => {
       expect((await anon.from("news_posts").select("id").limit(1)).error).toBeNull();
