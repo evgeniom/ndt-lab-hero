@@ -16,19 +16,20 @@ export type Database = {
     Tables: {
       app_settings: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           id: number
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: number
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: number
           updated_at?: string
           updated_by?: string | null
@@ -37,21 +38,22 @@ export type Database = {
       }
       lab_data: {
         Row: {
-          items: Json
+          items: NonNullable<Json>
           kind: string
           lab_id: string
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
-          items?: Json
+          items?: NonNullable<Json>
           kind: string
           lab_id: string
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
-          items?: Json
+          items?: NonNullable<Json>
           kind?: string
           lab_id?: string
           updated_at?: string
@@ -84,6 +86,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           accreditation_number?: string
           created_at?: string
@@ -130,6 +133,7 @@ export type Database = {
           org_name: string
           parent_org: string
         }
+        ComputedFields: never
         Insert: {
           accreditation_number?: string
           created_at?: string
@@ -164,6 +168,7 @@ export type Database = {
           title: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_by?: string | null
           id?: string
@@ -188,6 +193,7 @@ export type Database = {
         Row: {
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           user_id: string
         }
@@ -208,6 +214,7 @@ export type Database = {
           name: string
           position: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -246,6 +253,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
