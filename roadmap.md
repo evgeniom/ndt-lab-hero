@@ -12,6 +12,8 @@
 - [x] P1 items 12-16: equipment and personnel registers with import, in-app reminders and journal, VT/RT journals with PDF and head-only approval, fictional demo with reset
 - [ ] Row tables for quality/CAPA and tasks, then close lab_data for writing completely
 - [ ] Email delivery of invitations and reset links (waits on the owner's sender domain; links are copied by hand until then)
-- [ ] Owner decision: rename the demo laboratory and its head shown in the workspace (lab row and the owner's account were left untouched)
+- [x] Demo laboratory is fictional: "Demo NDT Laboratory (fictional)", staff logins demo-specialist-1..4 and demo-auditor (krylov and demo unchanged)
+- [x] P1 items 17-21 covered by live tests (src/test/p1-operations.test.ts, 22): archive export, restore, erasure, lab deletion, deletion log, waiting list, error log
+- [ ] P1 items 17-21: browser check of the pilot landing, status, changelog, legal drafts and the "Data and archive" screen (not done yet)
 - [ ] Phase 4: equipment import (.xlsx/.csv) in Settings
 - [ ] Phase 5: translate working area into 6 languages
