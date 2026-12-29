@@ -1,3 +1,4 @@
+import { tx } from "@/lib/i18n";
 /** Deadline rules shared by the equipment, personnel, test and dashboard screens. The database enforces the same rules. */
 export const METHODS = ["VT", "RT", "PT", "MT", "UT"] as const;
 export type Method = (typeof METHODS)[number];
@@ -5,29 +6,29 @@ export const TEST_METHODS = ["VT", "RT"] as const;
 export type TestMethod = (typeof TEST_METHODS)[number];
 
 export const METHOD_TITLE: Record<Method, string> = {
-  VT: "Визуальный контроль (VT)",
-  RT: "Радиографический контроль (RT)",
-  PT: "Капиллярный контроль (PT)",
-  MT: "Магнитопорошковый контроль (MT)",
-  UT: "Ультразвуковой контроль (UT)",
+  VT: tx("Визуальный контроль (VT)"),
+  RT: tx("Радиографический контроль (RT)"),
+  PT: tx("Капиллярный контроль (PT)"),
+  MT: tx("Магнитопорошковый контроль (MT)"),
+  UT: tx("Ультразвуковой контроль (UT)"),
 };
 
 export const EQUIPMENT_STATES = ["in_service", "out_of_service", "in_calibration", "retired"] as const;
 export type EquipmentState = (typeof EQUIPMENT_STATES)[number];
 export const EQUIPMENT_STATE_TITLE: Record<EquipmentState, string> = {
-  in_service: "В эксплуатации",
-  out_of_service: "Не используется",
-  in_calibration: "На калибровке",
-  retired: "Выведено",
+  in_service: tx("В эксплуатации"),
+  out_of_service: tx("Не используется"),
+  in_calibration: tx("На калибровке"),
+  retired: tx("Выведено"),
 };
 
 export type Due = "valid" | "soon" | "overdue" | "none" | "out";
 export const DUE_TITLE: Record<Due, string> = {
-  valid: "Действует",
-  soon: "Скоро истекает",
-  overdue: "Просрочено",
-  none: "Нет калибровки",
-  out: "Выведено",
+  valid: tx("Действует"),
+  soon: tx("Скоро истекает"),
+  overdue: tx("Просрочено"),
+  none: tx("Нет калибровки"),
+  out: tx("Выведено"),
 };
 export const DUE_TONE: Record<Due, string> = {
   valid: "bg-green/15 text-green",

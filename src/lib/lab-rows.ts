@@ -1,3 +1,4 @@
+import { tx } from "@/lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -57,21 +58,21 @@ type DbError = { code?: string; message: string } | null;
 export function dbErrorText(error: DbError): string | null {
   if (!error) return null;
   const m = error.message;
-  if (m.includes("no valid calibration")) return "У оборудования нет действующей калибровки на дату испытания";
-  if (m.includes("not in service")) return "Оборудование не в эксплуатации";
-  if (m.includes("no valid certificate")) return "У исполнителя нет действующего сертификата этого метода на дату испытания";
-  if (m.includes("performer and equipment")) return "Укажите исполнителя и оборудование";
-  if (m.includes("Only the head")) return "Утверждать протокол может только руководитель лаборатории";
-  if (m.includes("test result before")) return "Сначала внесите результат испытания";
-  if (m.includes("approved test cannot")) return "Утверждённое испытание изменить нельзя";
-  if (m.includes("approved protocol cannot")) return "Утверждённый протокол изменить нельзя — создайте новую версию с причиной исправления";
-  if (m.includes("correct the current approved")) return "Исправить можно только действующий утверждённый протокол";
-  if (m.includes("another laboratory")) return "Запись относится к другой лаборатории";
-  if (error.code === "23505") return "Такой номер уже есть в лаборатории";
-  if (error.code === "23514") return "Данные не прошли проверку: проверьте даты и значения";
-  if (error.code === "23502") return "Заполните обязательные поля";
-  if (error.code === "42501") return "Недостаточно прав для этого действия";
-  return "Не удалось сохранить изменения";
+  if (m.includes("no valid calibration")) return tx("У оборудования нет действующей калибровки на дату испытания");
+  if (m.includes("not in service")) return tx("Оборудование не в эксплуатации");
+  if (m.includes("no valid certificate")) return tx("У исполнителя нет действующего сертификата этого метода на дату испытания");
+  if (m.includes("performer and equipment")) return tx("Укажите исполнителя и оборудование");
+  if (m.includes("Only the head")) return tx("Утверждать протокол может только руководитель лаборатории");
+  if (m.includes("test result before")) return tx("Сначала внесите результат испытания");
+  if (m.includes("approved test cannot")) return tx("Утверждённое испытание изменить нельзя");
+  if (m.includes("approved protocol cannot")) return tx("Утверждённый протокол изменить нельзя — создайте новую версию с причиной исправления");
+  if (m.includes("correct the current approved")) return tx("Исправить можно только действующий утверждённый протокол");
+  if (m.includes("another laboratory")) return tx("Запись относится к другой лаборатории");
+  if (error.code === "23505") return tx("Такой номер уже есть в лаборатории");
+  if (error.code === "23514") return tx("Данные не прошли проверку: проверьте даты и значения");
+  if (error.code === "23502") return tx("Заполните обязательные поля");
+  if (error.code === "42501") return tx("Недостаточно прав для этого действия");
+  return tx("Не удалось сохранить изменения");
 }
 
 /** Asks the database to create due reminders, at most once every few minutes per lab. */

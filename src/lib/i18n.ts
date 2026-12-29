@@ -136,3 +136,11 @@ export function useLang() {
   const setLang = (l: Lang) => { localStorage.setItem(KEY, l); setLangState(l); };
   return { lang, setLang, t: D[lang] };
 }
+
+/**
+ * Cabinet text. The Russian source text is the key; English texts are collected in i18n-en.ts.
+ * Until that dictionary is complete the cabinet stays in Russian, so this returns the source text.
+ */
+export function tx<T extends string>(key: T, ...args: (string | number | null | undefined)[]): T {
+  return (args.length ? key.replace(/\{(\d+)\}/g, (_, i: string) => String(args[Number(i)] ?? "")) : key) as T;
+}

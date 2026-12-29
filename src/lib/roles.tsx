@@ -1,3 +1,4 @@
+import { tx } from "@/lib/i18n";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { FlaskConical, Loader2, LogIn } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,28 +19,28 @@ export type Perm =
   | "roles.manage";
 
 export const ROLE_TITLE: Record<Role, string> = {
-  head: "Руководитель ЛНК",
-  specialist: "Специалист НК",
-  auditor: "Аудитор СМК",
+  head: tx("Руководитель ЛНК"),
+  specialist: tx("Специалист НК"),
+  auditor: tx("Аудитор СМК"),
 };
 
 export const ROLE_NOTE: Record<Role, string> = {
-  head: "Полный доступ: утверждение протоколов, метрологический парк, управление ролями и учётными записями",
-  specialist: "Ведение испытаний своего метода, передача протоколов на утверждение",
-  auditor: "Только просмотр записей и выгрузка документов (ISO/IEC 17025 п. 8.8)",
+  head: tx("Полный доступ: утверждение протоколов, метрологический парк, управление ролями и учётными записями"),
+  specialist: tx("Ведение испытаний своего метода, передача протоколов на утверждение"),
+  auditor: tx("Только просмотр записей и выгрузка документов (ISO/IEC 17025 п. 8.8)"),
 };
 
 export const PERM_TITLE: Record<Perm, string> = {
-  "tests.create": "Создание испытаний",
-  "tests.edit": "Редактирование испытаний и дефектных ведомостей",
-  "tests.delete": "Удаление записей журнала",
-  "tests.submit": "Передача протокола на утверждение",
-  "tests.approve": "Утверждение / отклонение протоколов",
-  "equipment.manage": "Ведение реестра оборудования",
-  "equipment.calibrate": "Регистрация поверок и калибровок",
-  "docs.view": "Просмотр документов и паспортов",
-  "docs.export": "Выгрузка протоколов и реестров",
-  "roles.manage": "Управление ролями и учётными записями",
+  "tests.create": tx("Создание испытаний"),
+  "tests.edit": tx("Редактирование испытаний и дефектных ведомостей"),
+  "tests.delete": tx("Удаление записей журнала"),
+  "tests.submit": tx("Передача протокола на утверждение"),
+  "tests.approve": tx("Утверждение / отклонение протоколов"),
+  "equipment.manage": tx("Ведение реестра оборудования"),
+  "equipment.calibrate": tx("Регистрация поверок и калибровок"),
+  "docs.view": tx("Просмотр документов и паспортов"),
+  "docs.export": tx("Выгрузка протоколов и реестров"),
+  "roles.manage": tx("Управление ролями и учётными записями"),
 };
 
 export const PERMS: Perm[] = Object.keys(PERM_TITLE) as Perm[];
@@ -55,7 +56,7 @@ export type Person = {
   lastSignIn: string | null; lastSeen: string | null; online: boolean; disabled: boolean;
 };
 
-const DISABLED_TEXT = "Учётная запись отключена руководителем лаборатории";
+const DISABLED_TEXT = tx("Учётная запись отключена руководителем лаборатории");
 /** Shown once on the login screen after a disabled user is signed out. */
 let loginNotice: string | null = null;
 
@@ -163,9 +164,9 @@ export function RolesProvider({ children }: { children: ReactNode }) {
       reload,
       signOut,
       setRoleOf: async (id, role) => {
-        if (!lab.id) return "Лаборатория не определена";
+        if (!lab.id) return tx("Лаборатория не определена");
         const { error } = await supabase.from("user_roles").update({ role }).eq("user_id", id).eq("lab_id", lab.id);
-        if (error) return "Не удалось изменить роль";
+        if (error) return tx("Не удалось изменить роль");
         await reload();
         return null;
       },
@@ -174,7 +175,7 @@ export function RolesProvider({ children }: { children: ReactNode }) {
       isDemo: lab?.demo ?? false,
       labName: lab.name,
       accreditationNumber: lab.accreditation,
-      denyMessage: (p) => `Недостаточно прав: «${PERM_TITLE[p]}» недоступно для роли «${ROLE_TITLE[user.role]}»`,
+      denyMessage: (p) => tx("Недостаточно прав: «{0}» недоступно для роли «{1}»", PERM_TITLE[p], ROLE_TITLE[user.role]),
     };
   }, [people, user, reload, signOut, now, lab]);
 
@@ -215,7 +216,7 @@ function EnterSplash({ name }: { name: string }) {
           <FlaskConical className="size-7" />
         </div>
         <div className="mt-4 text-[11px] tracking-[0.3em] text-white/50" style={{ animation: "splash-rise 500ms ease 150ms both" }}>
-          ДОБРО ПОЖАЛОВАТЬ
+          {tx("ДОБРО ПОЖАЛОВАТЬ")}
         </div>
         <div className="mt-1 text-lg font-bold text-white" style={{ animation: "splash-rise 500ms ease 300ms both" }}>
           {name}
@@ -261,13 +262,13 @@ function Splash({ visible }: { visible: boolean }) {
           NDT CONTROL
         </div>
         <div className="mt-1 text-[11px] tracking-[0.3em] text-white/50" style={{ animation: "splash-rise 600ms ease 400ms both" }}>
-          ПОРТАЛ ЛАБОРАТОРИЙ НК
+          {tx("ПОРТАЛ ЛАБОРАТОРИЙ НК")}
         </div>
         <div className="mt-7 h-[3px] w-52 overflow-hidden rounded-full bg-white/10" style={{ animation: "splash-rise 500ms ease 550ms both" }}>
           <div className="h-full w-1/4 rounded-full bg-primary" style={{ animation: "splash-scan 1.1s ease-in-out infinite" }} />
         </div>
         <div className="mt-3 text-[10px] text-white/40" style={{ animation: "splash-rise 500ms ease 700ms both" }}>
-          Загрузка данных лаборатории…
+          {tx("Загрузка данных лаборатории…")}
         </div>
       </div>
     </div>
@@ -280,14 +281,14 @@ function LoginScreen({ noProfile }: { noProfile: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(() => {
     const notice = loginNotice; loginNotice = null;
-    return notice ?? (noProfile ? "Заявка лаборатории ещё на рассмотрении или учётная запись не привязана к лаборатории" : null);
+    return notice ?? (noProfile ? tx("Заявка лаборатории ещё на рассмотрении или учётная запись не привязана к лаборатории") : null);
   });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true); setError(null);
     const { data, error: err } = await supabase.auth.signInWithPassword({ email: `${login.trim().toLowerCase()}@${LOGIN_DOMAIN}`, password });
-    if (err || !data.user) { setError(err?.message.toLowerCase().includes("banned") ? DISABLED_TEXT : "Неверный логин или пароль"); setBusy(false); return; }
+    if (err || !data.user) { setError(err?.message.toLowerCase().includes("banned") ? DISABLED_TEXT : tx("Неверный логин или пароль")); setBusy(false); return; }
     await supabase.from("profiles").update({ last_sign_in_at: new Date().toISOString(), last_seen_at: new Date().toISOString() }).eq("id", data.user.id);
     setBusy(false);
   };
@@ -297,21 +298,21 @@ function LoginScreen({ noProfile }: { noProfile: boolean }) {
       <form onSubmit={submit} className="w-[360px] rounded-sm border bg-card p-6 shadow-panel">
         <div className="mb-5 flex items-center gap-3">
           <div className="grid size-10 place-items-center rounded-sm bg-primary text-primary-foreground"><FlaskConical className="size-5" /></div>
-          <div><div className="text-sm font-bold tracking-wide">NDT CONTROL</div><div className="text-[10px] text-muted-foreground">ПОРТАЛ ЛАБОРАТОРИЙ НК</div></div>
+          <div><div className="text-sm font-bold tracking-wide">NDT CONTROL</div><div className="text-[10px] text-muted-foreground">{tx("ПОРТАЛ ЛАБОРАТОРИЙ НК")}</div></div>
         </div>
-        <h1 className="mb-1 text-base font-semibold">Вход в систему</h1>
-        <p className="mb-4 text-xs text-muted-foreground">Логин и пароль вы задаёте сами по ссылке-приглашению от руководителя лаборатории.</p>
-        <label className="mb-3 block text-xs"><span className="mb-1 block font-medium">Логин</span>
-          <input autoFocus autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} className="h-9 w-full rounded-sm border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" placeholder="ваш логин" /></label>
-        <label className="mb-4 block text-xs"><span className="mb-1 block font-medium">Пароль</span>
+        <h1 className="mb-1 text-base font-semibold">{tx("Вход в систему")}</h1>
+        <p className="mb-4 text-xs text-muted-foreground">{tx("Логин и пароль вы задаёте сами по ссылке-приглашению от руководителя лаборатории.")}</p>
+        <label className="mb-3 block text-xs"><span className="mb-1 block font-medium">{tx("Логин")}</span>
+          <input autoFocus autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} className="h-9 w-full rounded-sm border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" placeholder={tx("ваш логин")} /></label>
+        <label className="mb-4 block text-xs"><span className="mb-1 block font-medium">{tx("Пароль")}</span>
           <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-9 w-full rounded-sm border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" /></label>
         {error && <div className="mb-3 rounded-sm border border-red/40 bg-red/8 px-3 py-2 text-xs text-red">{error}</div>}
         <button type="submit" disabled={busy || !login || !password} className="flex h-9 w-full items-center justify-center gap-2 rounded-sm bg-primary text-sm font-medium text-primary-foreground disabled:opacity-60">
-          {busy ? <Loader2 className="size-4 animate-spin" /> : <LogIn className="size-4" />}Войти
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <LogIn className="size-4" />}{tx("Войти")}
         </button>
-        <p className="mt-3 text-center text-[11px] text-muted-foreground">Забыли пароль? Попросите руководителя лаборатории выдать одноразовую ссылку для сброса — новый пароль вы зададите сами.</p>
+        <p className="mt-3 text-center text-[11px] text-muted-foreground">{tx("Забыли пароль? Попросите руководителя лаборатории выдать одноразовую ссылку для сброса — новый пароль вы зададите сами.")}</p>
         <a href="/" className="mt-3 block text-center text-xs text-muted-foreground underline">← NDT Portal</a>
-        {noProfile && <button type="button" onClick={() => supabase.auth.signOut()} className="mt-2 w-full text-xs text-muted-foreground underline">Выйти</button>}
+        {noProfile && <button type="button" onClick={() => supabase.auth.signOut()} className="mt-2 w-full text-xs text-muted-foreground underline">{tx("Выйти")}</button>}
       </form>
     </div>
   );

@@ -1,3 +1,4 @@
+import { tx } from "@/lib/i18n";
 /** Reading CSV / Excel tables and checking every row before anything is saved. */
 import { EQUIPMENT_STATES, METHODS, type EquipmentState, type Method } from "@/lib/deadlines";
 
@@ -110,8 +111,8 @@ function read<F extends string>(matrix: Matrix, aliases: Record<F, string[]>, re
   const problems: string[] = [];
   const [header, ...body] = matrix;
   const { index, unknown } = columns(header ?? [], aliases);
-  for (const f of required) if (index[f] === undefined) problems.push(`Нет обязательного столбца «${titles[f]}»`);
-  if (unknown.length) problems.push(`Столбцы не распознаны и будут пропущены: ${unknown.join(", ")}`);
+  for (const f of required) if (index[f] === undefined) problems.push(tx("Нет обязательного столбца «{0}»", titles[f]));
+  if (unknown.length) problems.push(tx("Столбцы не распознаны и будут пропущены: {0}", unknown.join(", ")));
   const lines = body
     .map((cells, i) => ({ line: i + 2, cells }))
     .filter(({ cells }) => cells.some((c) => text(c) !== ""));
@@ -122,8 +123,8 @@ function read<F extends string>(matrix: Matrix, aliases: Record<F, string[]>, re
 
 function date(value: unknown, title: string, errors: string[], required = false): string {
   const d = normalizeDate(value);
-  if (d === null) { errors.push(`${title}: дата не распознана (нужно ГГГГ-ММ-ДД или ДД.ММ.ГГГГ)`); return ""; }
-  if (!d && required) errors.push(`${title}: не заполнено`);
+  if (d === null) { errors.push(tx("{0}: дата не распознана (нужно ГГГГ-ММ-ДД или ДД.ММ.ГГГГ)", title)); return ""; }
+  if (!d && required) errors.push(tx("{0}: не заполнено", title));
   return d;
 }
 
@@ -142,25 +143,25 @@ export function checkEquipment(matrix: Matrix, existing: { inventory: string[]; 
   const rows = lines.map(({ line, cells }) => {
     const errors: string[] = [];
     const name = get(cells, "name");
-    if (!name) errors.push("Название: не заполнено");
+    if (!name) errors.push(tx("Название: не заполнено"));
     const m = get(cells, "method");
     const method = m ? METHOD_ALIASES[key(m)] : undefined;
-    if (m && !method) errors.push(`Метод «${m}»: допустимо ${METHODS.join(", ")}`);
+    if (m && !method) errors.push(tx("Метод «{0}»: допустимо {1}", m, METHODS.join(", ")));
     const st = get(cells, "status");
     const status = STATE_ALIASES[key(st)];
-    if (!status) errors.push(`Статус «${st}»: допустимо ${EQUIPMENT_STATES.join(", ")}`);
-    const calibrated_on = date(raw(cells, "calibrated_on"), "Дата калибровки", errors);
-    const next_due_on = date(raw(cells, "next_due_on"), "Срок следующей", errors);
-    if (next_due_on && !calibrated_on) errors.push("Срок следующей указан без даты калибровки");
-    if (calibrated_on && next_due_on && next_due_on < calibrated_on) errors.push("Срок следующей раньше даты калибровки");
+    if (!status) errors.push(tx("Статус «{0}»: допустимо {1}", st, EQUIPMENT_STATES.join(", ")));
+    const calibrated_on = date(raw(cells, "calibrated_on"), tx("Дата калибровки"), errors);
+    const next_due_on = date(raw(cells, "next_due_on"), tx("Срок следующей"), errors);
+    if (next_due_on && !calibrated_on) errors.push(tx("Срок следующей указан без даты калибровки"));
+    if (calibrated_on && next_due_on && next_due_on < calibrated_on) errors.push(tx("Срок следующей раньше даты калибровки"));
     const inventory_number = get(cells, "inventory_number");
     const serial_number = get(cells, "serial_number");
     if (inventory_number) {
-      if (seenInv.has(key(inventory_number))) errors.push(`Инвентарный номер «${inventory_number}» уже есть в реестре или повторяется в файле`);
+      if (seenInv.has(key(inventory_number))) errors.push(tx("Инвентарный номер «{0}» уже есть в реестре или повторяется в файле", inventory_number));
       seenInv.add(key(inventory_number));
     }
     if (serial_number) {
-      if (seenSer.has(key(serial_number))) errors.push(`Серийный номер «${serial_number}» уже есть в реестре или повторяется в файле`);
+      if (seenSer.has(key(serial_number))) errors.push(tx("Серийный номер «{0}» уже есть в реестре или повторяется в файле", serial_number));
       seenSer.add(key(serial_number));
     }
     const values: EquipmentImport = {
@@ -190,7 +191,7 @@ export function checkPersonnel(matrix: Matrix, existing: string[] = []): Checked
   const rows = lines.map(({ line, cells }) => {
     const errors: string[] = [];
     const full_name = get(cells, "full_name");
-    if (full_name.length < 2) errors.push("ФИО: не заполнено");
+    if (full_name.length < 2) errors.push(tx("ФИО: не заполнено"));
     const m = get(cells, "method");
     const lv = get(cells, "level");
     const certificate_number = get(cells, "certificate_number");
@@ -198,16 +199,16 @@ export function checkPersonnel(matrix: Matrix, existing: string[] = []): Checked
     let method = "", level = "", issued_on = "", expires_on = "";
     if (hasCert) {
       method = METHOD_ALIASES[key(m)] ?? "";
-      if (!method) errors.push(m ? `Метод «${m}»: допустимо ${METHODS.join(", ")}` : "Метод: не заполнен");
+      if (!method) errors.push(m ? tx("Метод «{0}»: допустимо {1}", m, METHODS.join(", ")) : tx("Метод: не заполнен"));
       level = /^[123]$/.test(lv) ? lv : "";
-      if (!level) errors.push(lv ? `Уровень «${lv}»: допустимо 1, 2, 3` : "Уровень: не заполнен");
-      if (!certificate_number) errors.push("Номер сертификата: не заполнен");
-      issued_on = date(raw(cells, "issued_on"), "Дата выдачи", errors, true);
-      expires_on = date(raw(cells, "expires_on"), "Дата окончания", errors, true);
-      if (issued_on && expires_on && expires_on < issued_on) errors.push("Дата окончания раньше даты выдачи");
+      if (!level) errors.push(lv ? tx("Уровень «{0}»: допустимо 1, 2, 3", lv) : tx("Уровень: не заполнен"));
+      if (!certificate_number) errors.push(tx("Номер сертификата: не заполнен"));
+      issued_on = date(raw(cells, "issued_on"), tx("Дата выдачи"), errors, true);
+      expires_on = date(raw(cells, "expires_on"), tx("Дата окончания"), errors, true);
+      if (issued_on && expires_on && expires_on < issued_on) errors.push(tx("Дата окончания раньше даты выдачи"));
       const k = certificateKey(full_name, method, certificate_number);
-      if (certificate_number && known.has(k)) errors.push("Такой сертификат уже есть в реестре");
-      else if (certificate_number && seenCert.has(k)) errors.push("Сертификат повторяется в файле");
+      if (certificate_number && known.has(k)) errors.push(tx("Такой сертификат уже есть в реестре"));
+      else if (certificate_number && seenCert.has(k)) errors.push(tx("Сертификат повторяется в файле"));
       seenCert.add(k);
     }
     const values: PersonnelImport = {

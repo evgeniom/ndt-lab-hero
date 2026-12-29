@@ -1,3 +1,4 @@
+import { tx } from "@/lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Download, Trash2, Upload } from "lucide-react";
@@ -16,7 +17,7 @@ type ClientError = Tables<"client_errors">;
 type Deletion = Tables<"data_deletion_log">;
 const card = "mb-6 overflow-hidden rounded-sm border bg-card shadow-panel";
 const cardHead = "border-b px-3 py-2 text-[10px] font-semibold uppercase text-muted-foreground";
-const WAIT_STATUS: Record<string, string> = { new: "Новая", contacted: "Связались", closed: "Закрыта" };
+const WAIT_STATUS: Record<string, string> = { new: tx("Новая"), contacted: tx("Связались"), closed: tx("Закрыта") };
 
 /** Portal admin: waiting list, laboratory archives (export, restore, delete), error journal and deletion journal. */
 export function AdminOperations({ notify }: { notify: (m: string) => void }) {
@@ -44,10 +45,10 @@ export function AdminOperations({ notify }: { notify: (m: string) => void }) {
     setBusy(true);
     try {
       const { data, error } = await supabase.rpc("export_lab_archive", { _lab_id: lab.id });
-      if (error) throw new Error("Не удалось собрать архив");
+      if (error) throw new Error(tx("Не удалось собрать архив"));
       const { bytes, manifest } = await buildArchiveZip(parseArchive(data));
       downloadBlob(new Blob([bytes.slice().buffer as ArrayBuffer], { type: "application/zip" }), archiveFileName(manifest.lab.lab_name, manifest.exported_at));
-      notify("Архив собран; выгрузка записана в журнал изменений лаборатории");
+      notify(tx("Архив собран; выгрузка записана в журнал изменений лаборатории"));
     } catch (err) { notify(errText(err)); }
     setBusy(false);
   };
@@ -58,16 +59,16 @@ export function AdminOperations({ notify }: { notify: (m: string) => void }) {
     try {
       const { archive } = await readArchiveZip(new Uint8Array(await file.arrayBuffer()));
       const { data, error } = await supabase.rpc("restore_lab_archive", { _archive: archive as never, _lab_id: target });
-      if (error) throw new Error(error.code === "23514" ? "В выбранной лаборатории уже есть записи — восстановление возможно только в пустую лабораторию" : error.code === "42501" ? "Только для администратора портала" : "Архив не удалось загрузить: данные не прошли проверку базы");
+      if (error) throw new Error(error.code === "23514" ? tx("В выбранной лаборатории уже есть записи — восстановление возможно только в пустую лабораторию") : error.code === "42501" ? tx("Только для администратора портала") : tx("Архив не удалось загрузить: данные не прошли проверку базы"));
       const counts = data as Record<string, number | boolean>;
-      notify(`Восстановлено: ${Object.entries(counts).filter(([, v]) => typeof v === "number").map(([k, v]) => `${k} ${v}`).join(", ")}`);
+      notify(tx("Восстановлено: {0}", Object.entries(counts).filter(([, v]) => typeof v === "number").map(([k, v]) => `${k} ${v}`).join(", ")));
       setFile(null); setTarget("");
     } catch (err) { notify(err instanceof ArchiveError ? err.message : errText(err)); }
     setBusy(false);
   };
 
   const remove = async (lab: Lab) => {
-    const typed = window.prompt(`Лаборатория «${lab.lab_name}» будет удалена со всеми записями и учётными записями сотрудников. Для подтверждения введите её название:`);
+    const typed = window.prompt(tx("Лаборатория «{0}» будет удалена со всеми записями и учётными записями сотрудников. Для подтверждения введите её название:", lab.lab_name));
     if (typed === null) return;
     setBusy(true);
     try {
@@ -81,43 +82,43 @@ export function AdminOperations({ notify }: { notify: (m: string) => void }) {
   return (
     <>
       <div className={card}>
-        <div className={cardHead}>Лист ожидания пилота · {waiting.filter((w) => w.status === "new").length} новых из {waiting.length}</div>
+        <div className={cardHead}>{tx("Лист ожидания пилота ·")} {waiting.filter((w) => w.status === "new").length} {tx("новых из")} {waiting.length}</div>
         <table className="w-full text-xs">
-          <thead className="bg-muted/60 text-[10px] uppercase text-muted-foreground"><tr>{["Дата", "Запрос", "Имя и организация", "Почта", "Страна · размер", "Сообщение", "Статус", ""].map((h) => <th key={h} className="px-3 py-2 text-left">{h}</th>)}</tr></thead>
+          <thead className="bg-muted/60 text-[10px] uppercase text-muted-foreground"><tr>{[tx("Дата"), tx("Запрос"), tx("Имя и организация"), tx("Почта"), tx("Страна · размер"), tx("Сообщение"), tx("Статус"), ""].map((h) => <th key={h} className="px-3 py-2 text-left">{h}</th>)}</tr></thead>
           <tbody>
-            {waiting.length === 0 && <tr><td colSpan={8} className="px-3 py-4 text-center text-muted-foreground">Заявок пока нет</td></tr>}
+            {waiting.length === 0 && <tr><td colSpan={8} className="px-3 py-4 text-center text-muted-foreground">{tx("Заявок пока нет")}</td></tr>}
             {waiting.map((w) => (
               <tr key={w.id} className="border-t align-top">
                 <td className="px-3 py-2 tabular-nums">{new Date(w.created_at).toLocaleDateString("ru-RU")}</td>
-                <td className="px-3 py-2">{w.kind === "demo" ? "Демонстрация" : "Пилот"}</td>
+                <td className="px-3 py-2">{w.kind === "demo" ? tx("Демонстрация") : tx("Пилот")}</td>
                 <td className="px-3 py-2"><div className="font-medium">{w.name}</div><div className="text-muted-foreground">{w.organisation}</div></td>
                 <td className="px-3 py-2 font-mono">{w.email}</td>
                 <td className="px-3 py-2 text-muted-foreground">{[w.country, w.team_size].filter(Boolean).join(" · ") || "—"}</td>
                 <td className="max-w-xs px-3 py-2 text-muted-foreground [overflow-wrap:anywhere]">{w.message || "—"}</td>
                 <td className="px-3 py-2">
-                  <select aria-label={`Статус заявки ${w.email}`} className={`${inputCls} w-28`} value={w.status} onChange={async (e) => { await supabase.from("waitlist_requests").update({ status: e.target.value }).eq("id", w.id); await load(); }}>
+                  <select aria-label={tx("Статус заявки {0}", w.email)} className={`${inputCls} w-28`} value={w.status} onChange={async (e) => { await supabase.from("waitlist_requests").update({ status: e.target.value }).eq("id", w.id); await load(); }}>
                     {Object.entries(WAIT_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                   </select>
                 </td>
-                <td className="px-3 py-2 text-right"><Button size="icon" variant="ghost" className="size-7" title="Удалить заявку" onClick={async () => { if (!window.confirm(`Удалить заявку ${w.email}?`)) return; await supabase.from("waitlist_requests").delete().eq("id", w.id); await load(); }}><Trash2 className="size-3.5" /></Button></td>
+                <td className="px-3 py-2 text-right"><Button size="icon" variant="ghost" className="size-7" title={tx("Удалить заявку")} onClick={async () => { if (!window.confirm(tx("Удалить заявку {0}?", w.email))) return; await supabase.from("waitlist_requests").delete().eq("id", w.id); await load(); }}><Trash2 className="size-3.5" /></Button></td>
               </tr>
             ))}
           </tbody>
         </table>
-        <div className="border-t px-3 py-2 text-[10px] text-muted-foreground">Заявки приходят с главной страницы. Писем заявителям система не отправляет — свяжитесь с ними сами.</div>
+        <div className="border-t px-3 py-2 text-[10px] text-muted-foreground">{tx("Заявки приходят с главной страницы. Писем заявителям система не отправляет — свяжитесь с ними сами.")}</div>
       </div>
 
       <div className={card}>
-        <div className={cardHead}>Лаборатории: архив, восстановление, удаление · {labs.length}</div>
+        <div className={cardHead}>{tx("Лаборатории: архив, восстановление, удаление ·")} {labs.length}</div>
         <table className="w-full text-xs">
           <tbody>
             {labs.map((l) => (
               <tr key={l.id} className="border-t first:border-t-0">
-                <td className="px-3 py-2"><div className="font-medium">{l.lab_name}{l.is_demo && <span className="ml-2 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">демо</span>}</div><div className="text-muted-foreground">{l.org_name}</div></td>
+                <td className="px-3 py-2"><div className="font-medium">{l.lab_name}{l.is_demo && <span className="ml-2 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{tx("демо")}</span>}</div><div className="text-muted-foreground">{l.org_name}</div></td>
                 <td className="px-3 py-2 text-right">
                   <div className="flex justify-end gap-1">
-                    <Button size="sm" variant="outline" className="h-7 text-[11px]" disabled={busy} onClick={() => void exportLab(l)}><Download className="mr-1 size-3" />Архив</Button>
-                    {!l.is_demo && <Button size="sm" variant="outline" className="h-7 text-[11px]" disabled={busy} onClick={() => void remove(l)}><Trash2 className="mr-1 size-3" />Удалить</Button>}
+                    <Button size="sm" variant="outline" className="h-7 text-[11px]" disabled={busy} onClick={() => void exportLab(l)}><Download className="mr-1 size-3" />{tx("Архив")}</Button>
+                    {!l.is_demo && <Button size="sm" variant="outline" className="h-7 text-[11px]" disabled={busy} onClick={() => void remove(l)}><Trash2 className="mr-1 size-3" />{tx("Удалить")}</Button>}
                   </div>
                 </td>
               </tr>
@@ -125,53 +126,53 @@ export function AdminOperations({ notify }: { notify: (m: string) => void }) {
           </tbody>
         </table>
         <div className="space-y-2 border-t p-3 text-xs">
-          <div className="font-medium">Восстановление из архива</div>
-          <p className="max-w-3xl text-muted-foreground">Архив загружается только в пустую лабораторию (без оборудования, сотрудников и испытаний): сначала одобрите заявку новой лаборатории, затем выберите её здесь. Связи между записями, даты, авторы и журнал изменений сохраняются; сотрудников нужно пригласить заново.</p>
+          <div className="font-medium">{tx("Восстановление из архива")}</div>
+          <p className="max-w-3xl text-muted-foreground">{tx("Архив загружается только в пустую лабораторию (без оборудования, сотрудников и испытаний): сначала одобрите заявку новой лаборатории, затем выберите её здесь. Связи между записями, даты, авторы и журнал изменений сохраняются; сотрудников нужно пригласить заново.")}</p>
           <div className="flex max-w-3xl flex-wrap items-center gap-2">
-            <input aria-label="Файл архива" type="file" accept=".zip,application/zip" className="text-xs" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            <select aria-label="Лаборатория для восстановления" className={`${inputCls} w-64`} value={target} onChange={(e) => setTarget(e.target.value)}>
-              <option value="">Пустая лаборатория…</option>
+            <input aria-label={tx("Файл архива")} type="file" accept=".zip,application/zip" className="text-xs" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <select aria-label={tx("Лаборатория для восстановления")} className={`${inputCls} w-64`} value={target} onChange={(e) => setTarget(e.target.value)}>
+              <option value="">{tx("Пустая лаборатория…")}</option>
               {labs.filter((l) => !l.is_demo).map((l) => <option key={l.id} value={l.id}>{l.lab_name}</option>)}
             </select>
-            <Button size="sm" disabled={busy || !file || !target} onClick={() => void restore()}><Upload className="mr-1 size-3.5" />Восстановить</Button>
+            <Button size="sm" disabled={busy || !file || !target} onClick={() => void restore()}><Upload className="mr-1 size-3.5" />{tx("Восстановить")}</Button>
           </div>
         </div>
       </div>
 
       <div className={card}>
         <div className="flex items-center justify-between border-b px-3 py-2">
-          <span className="text-[10px] font-semibold uppercase text-muted-foreground">Ошибки интерфейса за 30 дней · последние {errors.length}</span>
-          {errors.length > 0 && <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={async () => { if (!window.confirm("Очистить журнал ошибок?")) return; await supabase.from("client_errors").delete().lte("created_at", new Date().toISOString()); await load(); }}>Очистить</Button>}
+          <span className="text-[10px] font-semibold uppercase text-muted-foreground">{tx("Ошибки интерфейса за 30 дней · последние")} {errors.length}</span>
+          {errors.length > 0 && <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={async () => { if (!window.confirm(tx("Очистить журнал ошибок?"))) return; await supabase.from("client_errors").delete().lte("created_at", new Date().toISOString()); await load(); }}>{tx("Очистить")}</Button>}
         </div>
-        {errors.length === 0 ? <div className="px-3 py-4 text-center text-xs text-muted-foreground">Ошибок не записано</div> : (
+        {errors.length === 0 ? <div className="px-3 py-4 text-center text-xs text-muted-foreground">{tx("Ошибок не записано")}</div> : (
           <table className="w-full text-xs">
             <tbody>
               {errors.map((e) => (
                 <tr key={e.id} className="border-t align-top first:border-t-0">
                   <td className="whitespace-nowrap px-3 py-2 tabular-nums">{formatSeen(e.created_at)}</td>
                   <td className="px-3 py-2 font-mono text-muted-foreground">{e.url}</td>
-                  <td className="px-3 py-2"><details><summary className="cursor-pointer [overflow-wrap:anywhere]">{e.message}</summary><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap text-[10px] text-muted-foreground">{e.stack || "Без стека"}{"\n"}{e.user_agent}</pre></details></td>
-                  <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{e.user_id ? "Вошедший пользователь" : "Посетитель"}</td>
+                  <td className="px-3 py-2"><details><summary className="cursor-pointer [overflow-wrap:anywhere]">{e.message}</summary><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap text-[10px] text-muted-foreground">{e.stack || tx("Без стека")}{"\n"}{e.user_agent}</pre></details></td>
+                  <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{e.user_id ? tx("Вошедший пользователь") : tx("Посетитель")}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-        <div className="border-t px-3 py-2 text-[10px] text-muted-foreground">Сюда попадают ошибки из браузеров пользователей. Если сайт недоступен целиком, записи не появятся — для этого нужен внешний монитор, который опрашивает /api/public/health.</div>
+        <div className="border-t px-3 py-2 text-[10px] text-muted-foreground">{tx("Сюда попадают ошибки из браузеров пользователей. Если сайт недоступен целиком, записи не появятся — для этого нужен внешний монитор, который опрашивает /api/public/health.")}</div>
       </div>
 
       <div className={card}>
-        <div className={cardHead}>Журнал удалений · {deletions.length}</div>
-        {deletions.length === 0 ? <div className="px-3 py-4 text-center text-xs text-muted-foreground">Удалений не было</div> : (
+        <div className={cardHead}>{tx("Журнал удалений ·")} {deletions.length}</div>
+        {deletions.length === 0 ? <div className="px-3 py-4 text-center text-xs text-muted-foreground">{tx("Удалений не было")}</div> : (
           <table className="w-full text-xs">
             <tbody>
               {deletions.map((d) => (
                 <tr key={d.id} className="border-t first:border-t-0">
                   <td className="whitespace-nowrap px-3 py-2 tabular-nums">{formatSeen(d.requested_at)}</td>
-                  <td className="px-3 py-2 font-medium">{d.kind === "person" ? "Персональные данные сотрудника" : "Лаборатория"}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{d.requested_as === "head" ? "Руководитель" : d.requested_as === "portal_admin" ? "Администратор портала" : "Служебно"}</td>
+                  <td className="px-3 py-2 font-medium">{d.kind === "person" ? tx("Персональные данные сотрудника") : tx("Лаборатория")}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{d.requested_as === "head" ? tx("Руководитель") : d.requested_as === "portal_admin" ? tx("Администратор портала") : tx("Служебно")}</td>
                   <td className="px-3 py-2 text-muted-foreground">{Object.entries((d.counts ?? {}) as Record<string, number>).map(([k, v]) => `${k}: ${v}`).join(" · ")}</td>
-                  <td className="px-3 py-2 text-red">{d.pending_account_ids.length > 0 ? `Не удалено учётных записей: ${d.pending_account_ids.length}` : ""}</td>
+                  <td className="px-3 py-2 text-red">{d.pending_account_ids.length > 0 ? tx("Не удалено учётных записей: {0}", d.pending_account_ids.length) : ""}</td>
                 </tr>
               ))}
             </tbody>

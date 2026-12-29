@@ -1,3 +1,4 @@
+import { tx } from "@/lib/i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Download, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -101,9 +102,9 @@ export function ImportDialog<T extends Record<string, string>>({ open, onClose, 
     setError(null); setResult(null); setFileName(file.name);
     try {
       const matrix = await readMatrix(file);
-      if (matrix.length < 2) { setError("В файле нет строк с данными"); return; }
+      if (matrix.length < 2) { setError(tx("В файле нет строк с данными")); return; }
       setResult(check(matrix));
-    } catch { setError("Файл не удалось прочитать. Нужен CSV или Excel (.xlsx)"); }
+    } catch { setError(tx("Файл не удалось прочитать. Нужен CSV или Excel (.xlsx)")); }
   };
   const good = result?.rows.filter((r) => r.errors.length === 0) ?? [];
   const bad = (result?.rows.length ?? 0) - good.length;
@@ -114,12 +115,12 @@ export function ImportDialog<T extends Record<string, string>>({ open, onClose, 
     if (err) setError(err); else onClose();
   };
   return (
-    <Modal open={open} onClose={onClose} title={title} wide description="Выберите файл CSV или Excel. Сначала вы увидите проверку каждой строки — в реестр ничего не попадёт, пока вы не нажмёте «Сохранить».">
+    <Modal open={open} onClose={onClose} title={title} wide description={tx("Выберите файл CSV или Excel. Сначала вы увидите проверку каждой строки — в реестр ничего не попадёт, пока вы не нажмёте «Сохранить».")}>
       <div className="space-y-3 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border bg-background px-3 font-medium hover:bg-accent">
-            <Upload className="size-3.5" />Выбрать файл
-            <input type="file" accept=".csv,.xlsx,text/csv" className="sr-only" aria-label="Файл для импорта" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+            <Upload className="size-3.5" />{tx("Выбрать файл")}
+            <input type="file" accept=".csv,.xlsx,text/csv" className="sr-only" aria-label={tx("Файл для импорта")} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
           {fileName && <span className="text-muted-foreground">{fileName}</span>}
           <span className="ml-auto flex gap-3">{templates.map((t) => <a key={t.href} href={t.href} download className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"><Download className="size-3.5" />{t.label}</a>)}</span>
@@ -128,29 +129,29 @@ export function ImportDialog<T extends Record<string, string>>({ open, onClose, 
         {result?.problems.map((p) => <div key={p} className="rounded-sm border border-yellow/40 bg-yellow/10 px-3 py-2">{p}</div>)}
         {result && result.rows.length > 0 && (
           <>
-            <div data-testid="import-summary" className="font-medium">Строк в файле: {result.rows.length} · готово к сохранению: {good.length} · с ошибками: {bad}</div>
+            <div data-testid="import-summary" className="font-medium">{tx("Строк в файле:")} {result.rows.length} {tx("· готово к сохранению:")} {good.length} {tx("· с ошибками:")} {bad}</div>
             <div className="max-h-[46vh] overflow-auto rounded-sm border">
               <table className="w-full text-[11px]">
                 <thead className="sticky top-0 bg-muted text-[10px] uppercase text-muted-foreground">
-                  <tr><th className="px-2 py-1.5 text-left">Строка</th><th className="px-2 py-1.5 text-left">Проверка</th>{columns.map((c) => <th key={c.key} className="px-2 py-1.5 text-left">{c.label}</th>)}</tr>
+                  <tr><th className="px-2 py-1.5 text-left">{tx("Строка")}</th><th className="px-2 py-1.5 text-left">{tx("Проверка")}</th>{columns.map((c) => <th key={c.key} className="px-2 py-1.5 text-left">{c.label}</th>)}</tr>
                 </thead>
                 <tbody>
                   {result.rows.map((r) => (
                     <tr key={r.line} className={`border-t align-top ${r.errors.length ? "bg-red/5" : ""}`}>
                       <td className="px-2 py-1.5 tabular-nums">{r.line}</td>
-                      <td className="px-2 py-1.5">{r.errors.length ? <ul className="space-y-0.5 text-red">{r.errors.map((e) => <li key={e}>{e}</li>)}</ul> : <span className="text-green">Готово</span>}</td>
+                      <td className="px-2 py-1.5">{r.errors.length ? <ul className="space-y-0.5 text-red">{r.errors.map((e) => <li key={e}>{e}</li>)}</ul> : <span className="text-green">{tx("Готово")}</span>}</td>
                       {columns.map((c) => <td key={c.key} className="px-2 py-1.5">{r.values[c.key] || "—"}</td>)}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            {bad > 0 && <p className="text-muted-foreground">Строки с ошибками не будут сохранены. Исправьте их в файле и загрузите его снова либо сохраните только готовые строки.</p>}
+            {bad > 0 && <p className="text-muted-foreground">{tx("Строки с ошибками не будут сохранены. Исправьте их в файле и загрузите его снова либо сохраните только готовые строки.")}</p>}
           </>
         )}
         <div className="flex justify-end gap-2">
-          <Button size="sm" variant="outline" onClick={onClose}>Отмена</Button>
-          <Button size="sm" disabled={busy || good.length === 0} onClick={() => void save()}>Сохранить {good.length ? `${good.length} ` : ""}строк</Button>
+          <Button size="sm" variant="outline" onClick={onClose}>{tx("Отмена")}</Button>
+          <Button size="sm" disabled={busy || good.length === 0} onClick={() => void save()}>{tx("Сохранить")} {good.length ? `${good.length} ` : ""}{tx("строк")}</Button>
         </div>
       </div>
     </Modal>

@@ -1,3 +1,4 @@
+import { tx } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -13,10 +14,10 @@ import { DEFAULT_SETTINGS, fetchSettings, readSettings, saveSettings, type AppSe
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
-      { title: "Настройки — NDT Control" },
-      { name: "description", content: "Настройки лаборатории НК: приглашения сотрудников, учётные записи персонала, параметры приложения." },
-      { property: "og:title", content: "Настройки — NDT Control" },
-      { property: "og:description", content: "Управление учётными записями и параметрами приложения лаборатории НК." },
+      { title: tx("Настройки — NDT Control") },
+      { name: "description", content: tx("Настройки лаборатории НК: приглашения сотрудников, учётные записи персонала, параметры приложения.") },
+      { property: "og:title", content: tx("Настройки — NDT Control") },
+      { property: "og:description", content: tx("Управление учётными записями и параметрами приложения лаборатории НК.") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -48,36 +49,36 @@ function SettingsPage() {
   }, [canManage, labId]);
   useEffect(() => { void loadLinks(); }, [loadLinks]);
   const toggle = async (p: Person) => {
-    if (!p.disabled && !window.confirm(`Отключить «${p.name}»? Сотрудник не сможет войти и работать с данными лаборатории. Его записи и история сохранятся.`)) return;
-    try { await setDisabled({ data: { userId: p.id, disabled: !p.disabled } }); await reload(); await loadLinks(); flash(p.disabled ? `«${p.name}» снова может входить` : `«${p.name}» отключён`); }
+    if (!p.disabled && !window.confirm(tx("Отключить «{0}»? Сотрудник не сможет войти и работать с данными лаборатории. Его записи и история сохранятся.", p.name))) return;
+    try { await setDisabled({ data: { userId: p.id, disabled: !p.disabled } }); await reload(); await loadLinks(); flash(p.disabled ? tx("«{0}» снова может входить", p.name) : tx("«{0}» отключён", p.name)); }
     catch (err) { flash(errText(err)); }
   };
   const revoke = async (id: string) => {
     const { error } = await supabase.rpc("revoke_account_link", { _id: id });
-    flash(error ? "Не удалось отозвать ссылку" : "Ссылка отозвана");
+    flash(error ? tx("Не удалось отозвать ссылку") : tx("Ссылка отозвана"));
     await loadLinks();
   };
 
   if (!can("roles.manage")) {
     return (
-      <AppShell active="Настройки" breadcrumb="Настройки">
+      <AppShell active={tx("Настройки")} breadcrumb={tx("Настройки")}>
         <div className="mx-auto mt-20 max-w-md rounded-sm border bg-card p-6 text-center shadow-panel">
           <Lock className="mx-auto mb-2 size-6 text-muted-foreground" />
-          <div className="text-sm font-semibold">Нет доступа</div>
-          <div className="mt-1 text-xs text-muted-foreground">Раздел «Настройки» доступен только руководителю лаборатории.</div>
+          <div className="text-sm font-semibold">{tx("Нет доступа")}</div>
+          <div className="mt-1 text-xs text-muted-foreground">{tx("Раздел «Настройки» доступен только руководителю лаборатории.")}</div>
         </div>
       </AppShell>
     );
   }
 
   return (
-    <AppShell active="Настройки" breadcrumb="Настройки" searchPlaceholder="Поиск по сотруднику, логину…">
+    <AppShell active={tx("Настройки")} breadcrumb={tx("Настройки")} searchPlaceholder={tx("Поиск по сотруднику, логину…")}>
       <div className="mb-4">
-        <h1 className="text-lg font-bold">Настройки</h1>
-        <p className="text-xs text-muted-foreground">Доступно только руководителю лаборатории · учётные записи персонала и параметры приложения</p>
+        <h1 className="text-lg font-bold">{tx("Настройки")}</h1>
+        <p className="text-xs text-muted-foreground">{tx("Доступно только руководителю лаборатории · учётные записи персонала и параметры приложения")}</p>
       </div>
       <div className="mb-4 flex gap-1 border-b">
-        {([["accounts", Users, "Учётные записи"], ["app", Settings2, "Параметры приложения"]] as const).map(([k, Icon, l]) => (
+        {([["accounts", Users, tx("Учётные записи")], ["app", Settings2, tx("Параметры приложения")]] as const).map(([k, Icon, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-semibold ${tab === k ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}><Icon className="size-3.5" />{l}</button>
         ))}
       </div>
@@ -86,46 +87,46 @@ function SettingsPage() {
         <>
         <div className="overflow-hidden rounded-sm border bg-card shadow-panel">
           <div className="flex items-center justify-between border-b px-3 py-2">
-            <span className="text-[10px] font-semibold uppercase text-muted-foreground">Учётные записи персонала · {people.length}</span>
-            <Button size="sm" onClick={() => setCreating(true)}><UserPlus className="mr-1 size-3.5" />Пригласить сотрудника</Button>
+            <span className="text-[10px] font-semibold uppercase text-muted-foreground">{tx("Учётные записи персонала ·")} {people.length}</span>
+            <Button size="sm" onClick={() => setCreating(true)}><UserPlus className="mr-1 size-3.5" />{tx("Пригласить сотрудника")}</Button>
           </div>
           <table className="w-full text-xs">
             <thead className="bg-muted/60 text-[10px] uppercase text-muted-foreground">
-              <tr>{["Сотрудник", "Логин", "Должность", "Роль", "Состояние", "Последний вход", ""].map((h) => <th key={h} className="px-3 py-2 text-left">{h}</th>)}</tr>
+              <tr>{[tx("Сотрудник"), tx("Логин"), tx("Должность"), tx("Роль"), tx("Состояние"), tx("Последний вход"), ""].map((h) => <th key={h} className="px-3 py-2 text-left">{h}</th>)}</tr>
             </thead>
             <tbody>
               {people.map((p) => (
                 <tr key={p.id} className="border-t">
-                  <td className="px-3 py-2 font-medium">{p.name}{p.id === user.id && <span className="ml-1 text-[10px] text-muted-foreground">(вы)</span>}</td>
+                  <td className="px-3 py-2 font-medium">{p.name}{p.id === user.id && <span className="ml-1 text-[10px] text-muted-foreground">{tx("(вы)")}</span>}</td>
                   <td className="px-3 py-2 font-mono">{p.login}</td>
                   <td className="px-3 py-2 text-muted-foreground">{p.position}</td>
                   <td className="px-3 py-2">{ROLE_TITLE[p.role]}</td>
-                  <td className="px-3 py-2">{p.disabled ? <span className="rounded-sm bg-red/10 px-1.5 py-0.5 text-[11px] text-red">Отключён</span> : <span className="rounded-sm bg-green/15 px-1.5 py-0.5 text-[11px] text-green">Активен</span>}</td>
+                  <td className="px-3 py-2">{p.disabled ? <span className="rounded-sm bg-red/10 px-1.5 py-0.5 text-[11px] text-red">{tx("Отключён")}</span> : <span className="rounded-sm bg-green/15 px-1.5 py-0.5 text-[11px] text-green">{tx("Активен")}</span>}</td>
                   <td className="px-3 py-2 tabular-nums text-muted-foreground">{formatSeen(p.lastSignIn)}</td>
                   <td className="px-3 py-2 text-right">
                     <div className="flex justify-end gap-1">
-                      {!p.disabled && <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setResetFor(p)}><KeyRound className="mr-1 size-3" />Сброс пароля</Button>}
-                      {p.id !== user.id && <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => toggle(p)}>{p.disabled ? "Включить" : "Отключить"}</Button>}
+                      {!p.disabled && <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setResetFor(p)}><KeyRound className="mr-1 size-3" />{tx("Сброс пароля")}</Button>}
+                      {p.id !== user.id && <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => toggle(p)}>{p.disabled ? tx("Включить") : tx("Отключить")}</Button>}
                     </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="border-t px-3 py-2 text-[10px] text-muted-foreground">Пароль каждый сотрудник задаёт сам по одноразовой ссылке — руководитель его не видит. Отключённый сотрудник не может войти, его записи сохраняются.</div>
+          <div className="border-t px-3 py-2 text-[10px] text-muted-foreground">{tx("Пароль каждый сотрудник задаёт сам по одноразовой ссылке — руководитель его не видит. Отключённый сотрудник не может войти, его записи сохраняются.")}</div>
         </div>
         <div className="mt-4 overflow-hidden rounded-sm border bg-card shadow-panel">
-          <div className="border-b px-3 py-2 text-[10px] font-semibold uppercase text-muted-foreground">Действующие одноразовые ссылки · {links.length}</div>
-          {links.length === 0 ? <div className="px-3 py-4 text-center text-xs text-muted-foreground">Нет неиспользованных приглашений и ссылок сброса пароля</div> : (
+          <div className="border-b px-3 py-2 text-[10px] font-semibold uppercase text-muted-foreground">{tx("Действующие одноразовые ссылки ·")} {links.length}</div>
+          {links.length === 0 ? <div className="px-3 py-4 text-center text-xs text-muted-foreground">{tx("Нет неиспользованных приглашений и ссылок сброса пароля")}</div> : (
             <table className="w-full text-xs">
               <tbody>
                 {links.map((l) => (
                   <tr key={l.id} className="border-t first:border-t-0">
-                    <td className="px-3 py-2 font-medium">{l.kind === "invite" ? "Приглашение" : "Сброс пароля"}</td>
+                    <td className="px-3 py-2 font-medium">{l.kind === "invite" ? tx("Приглашение") : tx("Сброс пароля")}</td>
                     <td className="px-3 py-2">{l.kind === "invite" ? `${l.name} · ${l.email}` : people.find((p) => p.id === l.user_id)?.name ?? "—"}</td>
                     <td className="px-3 py-2 text-muted-foreground">{l.role ? ROLE_TITLE[l.role] : ""}</td>
-                    <td className="px-3 py-2 tabular-nums text-muted-foreground">до {formatSeen(l.expires_at)}</td>
-                    <td className="px-3 py-2 text-right"><Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => revoke(l.id)}>Отозвать</Button></td>
+                    <td className="px-3 py-2 tabular-nums text-muted-foreground">{tx("до")} {formatSeen(l.expires_at)}</td>
+                    <td className="px-3 py-2 text-right"><Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => revoke(l.id)}>{tx("Отозвать")}</Button></td>
                   </tr>
                 ))}
               </tbody>
@@ -170,44 +171,44 @@ function AppSettingsForm({ labId, onSaved }: { labId: string | null; onSaved: (m
   return (
     <div>
       <div className="grid grid-cols-2 gap-4">
-        <Section title="Лаборатория">
-          <Row label="Название"><input className={input} value={s.labName} onChange={(e) => set("labName", e.target.value)} /></Row>
-          <Row label="Шифр лаборатории"><input className={input} value={s.labCode} onChange={(e) => set("labCode", e.target.value)} /></Row>
-          <Row label="Номер аттестата аккредитации"><input className={input} value={s.accreditation} onChange={(e) => set("accreditation", e.target.value)} /></Row>
+        <Section title={tx("Лаборатория")}>
+          <Row label={tx("Название")}><input className={input} value={s.labName} onChange={(e) => set("labName", e.target.value)} /></Row>
+          <Row label={tx("Шифр лаборатории")}><input className={input} value={s.labCode} onChange={(e) => set("labCode", e.target.value)} /></Row>
+          <Row label={tx("Номер аттестата аккредитации")}><input className={input} value={s.accreditation} onChange={(e) => set("accreditation", e.target.value)} /></Row>
         </Section>
-        <Section title="Метрология и аттестация">
-          <Row label="Предупреждать об окончании поверки за, дн.">{num("verifyWarnDays", 1, 180)}</Row>
-          <Row label="Предупреждать об окончании аттестации за, дн.">{num("certWarnDays", 1, 365)}</Row>
-          <Row label="Запрет испытаний с просроченным оборудованием или сертификатом" hint="ISO/IEC 17025 п. 6.2, 6.4"><span className="text-xs text-muted-foreground">Всегда включён</span></Row>
+        <Section title={tx("Метрология и аттестация")}>
+          <Row label={tx("Предупреждать об окончании поверки за, дн.")}>{num("verifyWarnDays", 1, 180)}</Row>
+          <Row label={tx("Предупреждать об окончании аттестации за, дн.")}>{num("certWarnDays", 1, 365)}</Row>
+          <Row label={tx("Запрет испытаний с просроченным оборудованием или сертификатом")} hint={tx("ISO/IEC 17025 п. 6.2, 6.4")}><span className="text-xs text-muted-foreground">{tx("Всегда включён")}</span></Row>
         </Section>
-        <Section title="Протоколы">
-          <Row label="Префикс номера протокола" hint="Необязательно. Номер: префикс-VT-0001/26"><input className={input} value={s.protocolPrefix} onChange={(e) => set("protocolPrefix", e.target.value)} /></Row>
-          <Row label="Кто утверждает протокол"><span className="text-xs text-muted-foreground">Только руководитель лаборатории</span></Row>
-          <Row label="Утверждённые протоколы" hint="Исправление — новой версией с причиной"><span className="text-xs text-muted-foreground">Не изменяются</span></Row>
+        <Section title={tx("Протоколы")}>
+          <Row label={tx("Префикс номера протокола")} hint={tx("Необязательно. Номер: префикс-VT-0001/26")}><input className={input} value={s.protocolPrefix} onChange={(e) => set("protocolPrefix", e.target.value)} /></Row>
+          <Row label={tx("Кто утверждает протокол")}><span className="text-xs text-muted-foreground">{tx("Только руководитель лаборатории")}</span></Row>
+          <Row label={tx("Утверждённые протоколы")} hint={tx("Исправление — новой версией с причиной")}><span className="text-xs text-muted-foreground">{tx("Не изменяются")}</span></Row>
         </Section>
-        <Section title="Безопасность">
-          <Row label="Автовыход при бездействии, мин">{num("sessionTimeoutMin", 5, 480)}</Row>
-          <Row label="Минимальная длина пароля">{num("minPasswordLen", 8, 32)}</Row>
+        <Section title={tx("Безопасность")}>
+          <Row label={tx("Автовыход при бездействии, мин")}>{num("sessionTimeoutMin", 5, 480)}</Row>
+          <Row label={tx("Минимальная длина пароля")}>{num("minPasswordLen", 8, 32)}</Row>
         </Section>
-        <Section title="Интерфейс и экспорт">
-          <Row label="Тема по умолчанию">
-            <select className={input} value={s.defaultTheme} onChange={(e) => set("defaultTheme", e.target.value as AppSettings["defaultTheme"])}><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+        <Section title={tx("Интерфейс и экспорт")}>
+          <Row label={tx("Тема по умолчанию")}>
+            <select className={input} value={s.defaultTheme} onChange={(e) => set("defaultTheme", e.target.value as AppSettings["defaultTheme"])}><option value="light">{tx("Светлая")}</option><option value="dark">{tx("Тёмная")}</option></select>
           </Row>
-          <Row label="Формат даты">
-            <select className={input} value={s.dateFormat} onChange={(e) => set("dateFormat", e.target.value as AppSettings["dateFormat"])}><option value="dd.mm.yyyy">дд.мм.гггг</option><option value="yyyy-mm-dd">гггг-мм-дд</option></select>
+          <Row label={tx("Формат даты")}>
+            <select className={input} value={s.dateFormat} onChange={(e) => set("dateFormat", e.target.value as AppSettings["dateFormat"])}><option value="dd.mm.yyyy">{tx("дд.мм.гггг")}</option><option value="yyyy-mm-dd">{tx("гггг-мм-дд")}</option></select>
           </Row>
-          <Row label="Разделитель в CSV/Excel">
-            <select className={input} value={s.exportSeparator} onChange={(e) => set("exportSeparator", e.target.value as AppSettings["exportSeparator"])}><option value=";">Точка с запятой (;)</option><option value=",">Запятая (,)</option></select>
+          <Row label={tx("Разделитель в CSV/Excel")}>
+            <select className={input} value={s.exportSeparator} onChange={(e) => set("exportSeparator", e.target.value as AppSettings["exportSeparator"])}><option value=";">{tx("Точка с запятой (;)")}</option><option value=",">{tx("Запятая (,)")}</option></select>
           </Row>
         </Section>
-        <Section title="Уведомления">
-          <Row label="Напоминания о сроках" hint="Показываются руководителю и ответственному"><span className="text-xs text-muted-foreground">Внутри системы</span></Row>
-          <Row label="Отправка на электронную почту" hint="Появится после подключения почтового домена"><span className="text-xs text-muted-foreground">Не подключена</span></Row>
+        <Section title={tx("Уведомления")}>
+          <Row label={tx("Напоминания о сроках")} hint={tx("Показываются руководителю и ответственному")}><span className="text-xs text-muted-foreground">{tx("Внутри системы")}</span></Row>
+          <Row label={tx("Отправка на электронную почту")} hint={tx("Появится после подключения почтового домена")}><span className="text-xs text-muted-foreground">{tx("Не подключена")}</span></Row>
         </Section>
       </div>
       <div className="mt-4 flex justify-end gap-2">
-        <Button size="sm" variant="outline" onClick={() => setS(DEFAULT_SETTINGS)}><RotateCcw className="mr-1 size-3.5" />По умолчанию</Button>
-        <Button size="sm" onClick={async () => { const err = await saveSettings(s, labId); onSaved(err ?? "Настройки сохранены на сервере"); }}><Save className="mr-1 size-3.5" />Сохранить</Button>
+        <Button size="sm" variant="outline" onClick={() => setS(DEFAULT_SETTINGS)}><RotateCcw className="mr-1 size-3.5" />{tx("По умолчанию")}</Button>
+        <Button size="sm" onClick={async () => { const err = await saveSettings(s, labId); onSaved(err ?? tx("Настройки сохранены на сервере")); }}><Save className="mr-1 size-3.5" />{tx("Сохранить")}</Button>
       </div>
     </div>
   );

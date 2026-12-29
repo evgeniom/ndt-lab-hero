@@ -1,3 +1,4 @@
+import { tx } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -72,10 +73,10 @@ export function fetchSettings(labId: string | null, force = false): Promise<AppS
 }
 
 export async function saveSettings(s: AppSettings, labId: string | null): Promise<string | null> {
-  if (!labId) return "Лаборатория не определена";
+  if (!labId) return tx("Лаборатория не определена");
   const { data: u } = await supabase.auth.getUser();
   const { error } = await supabase.from("lab_settings").upsert({ lab_id: labId, data: s, updated_at: new Date().toISOString(), updated_by: u.user?.id ?? null });
-  if (error) return "Не удалось сохранить настройки на сервере";
+  if (error) return tx("Не удалось сохранить настройки на сервере");
   loaded.set(labId, Promise.resolve(s));
   cache(labId, s);
   return null;

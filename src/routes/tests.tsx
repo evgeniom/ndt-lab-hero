@@ -1,3 +1,4 @@
+import { tx } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { CheckCircle2, Download, FileText, Plus, Search, Trash2 } from "lucide-react";
@@ -15,10 +16,10 @@ import { toCsv } from "@/lib/table-import";
 export const Route = createFileRoute("/tests")({
   head: () => ({
     meta: [
-      { title: "Журналы испытаний VT и RT — Lab Master" },
-      { name: "description", content: "Журналы визуального (VT) и радиографического (RT) контроля: испытания, протоколы с версиями, утверждение руководителем и PDF." },
-      { property: "og:title", content: "Журналы испытаний VT и RT — Lab Master" },
-      { property: "og:description", content: "Испытания, протоколы с версиями и PDF-отчёты лаборатории НК." },
+      { title: tx("Журналы испытаний VT и RT — Lab Master") },
+      { name: "description", content: tx("Журналы визуального (VT) и радиографического (RT) контроля: испытания, протоколы с версиями, утверждение руководителем и PDF.") },
+      { property: "og:title", content: tx("Журналы испытаний VT и RT — Lab Master") },
+      { property: "og:description", content: tx("Испытания, протоколы с версиями и PDF-отчёты лаборатории НК.") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -33,8 +34,8 @@ const newForm = (method: TestMethod): Form => ({ method, tested_on: todayIso(), 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const detailsOf = (t: TestRow) => (t.details && typeof t.details === "object" && !Array.isArray(t.details) ? t.details : {}) as Record<string, unknown>;
 const contentOf = (p: Protocol) => (p.content && typeof p.content === "object" && !Array.isArray(p.content) ? p.content : {}) as Content;
-const RESULT: Record<string, string> = { accept: "Годен", reject: "Брак" };
-const PROTOCOL_STATE: Record<string, string> = { draft: "Черновик", approved: "Утверждён", superseded: "Заменён новой версией" };
+const RESULT: Record<string, string> = { accept: tx("Годен"), reject: tx("Брак") };
+const PROTOCOL_STATE: Record<string, string> = { draft: tx("Черновик"), approved: tx("Утверждён"), superseded: tx("Заменён новой версией") };
 
 function TestsPage() {
   const { canWrite, isHead, labId } = useRowAccess();
@@ -64,7 +65,7 @@ function TestsPage() {
     const chain = protocols.rows.filter((p) => p.test_id === t.id).sort((a, b) => b.version - a.version);
     const head = chain[0];
     const result = (head && contentOf(head).result) || t.result;
-    const state = !head ? "Без протокола" : head.status === "draft" ? (head.version > 1 ? "Исправление на утверждении" : "Протокол на утверждении") : "Протокол утверждён";
+    const state = !head ? tx("Без протокола") : head.status === "draft" ? (head.version > 1 ? tx("Исправление на утверждении") : tx("Протокол на утверждении")) : tx("Протокол утверждён");
     return { t, head, result, state };
   }).sort((a, b) => b.t.tested_on.localeCompare(a.t.tested_on) || b.t.created_at.localeCompare(a.t.created_at)), [tests.rows, protocols.rows]);
   const rows = useMemo(() => {
@@ -99,18 +100,18 @@ function TestsPage() {
   const saveTest = async () => {
     if (!open || !labId) return;
     const f = open.form;
-    if (!f.object.trim()) { flash("Укажите объект контроля", true); return; }
-    if (!f.personnel_id || !f.equipment_id) { flash("Выберите исполнителя и оборудование", true); return; }
+    if (!f.object.trim()) { flash(tx("Укажите объект контроля"), true); return; }
+    if (!f.personnel_id || !f.equipment_id) { flash(tx("Выберите исполнителя и оборудование"), true); return; }
     const row = { method: f.method, tested_on: f.tested_on, object: f.object.trim(), personnel_id: f.personnel_id, equipment_id: f.equipment_id, result: f.result || null, details: { customer: f.customer.trim(), standard: f.standard.trim(), notes: f.notes.trim() } };
     setBusy(true);
     const res = open.id
       ? await db.from("tests").update(row).eq("id", open.id).select("id")
       : await db.from("tests").insert({ ...row, lab_id: labId }).select("id");
-    let err = dbErrorText(res.error) ?? (res.data?.length ? null : "Недостаточно прав для этого действия");
+    let err = dbErrorText(res.error) ?? (res.data?.length ? null : tx("Недостаточно прав для этого действия"));
     if (!err && head?.status === "draft" && head.version === 1) err = dbErrorText((await db.from("protocols").update({ content: snapshot(f) }).eq("id", head.id)).error);
     setBusy(false);
     if (err) { flash(err, true); return; }
-    flash(open.id ? "Испытание сохранено" : "Испытание записано в журнал");
+    flash(open.id ? tx("Испытание сохранено") : tx("Испытание записано в журнал"));
     await reloadAll();
     if (!open.id) {
       const id = (res.data as { id: string }[])[0]?.id ?? null;
@@ -130,22 +131,22 @@ function TestsPage() {
   };
   const createProtocol = async () => {
     if (!current || !open || !labId) return;
-    if (!number.trim()) { flash("Укажите номер протокола", true); return; }
-    await run(db.from("protocols").insert({ lab_id: labId, test_id: current.id, protocol_number: number.trim(), content: snapshot(open.form) }), "Протокол создан и ждёт утверждения руководителем");
+    if (!number.trim()) { flash(tx("Укажите номер протокола"), true); return; }
+    await run(db.from("protocols").insert({ lab_id: labId, test_id: current.id, protocol_number: number.trim(), content: snapshot(open.form) }), tx("Протокол создан и ждёт утверждения руководителем"));
   };
   const approve = async (p: Protocol) => {
     if (!open) return;
     const patch = p.version === 1 ? { status: "approved", content: snapshot(open.form) } : { status: "approved" };
-    await run(db.from("protocols").update(patch).eq("id", p.id), `Протокол ${p.protocol_number} утверждён`);
+    await run(db.from("protocols").update(patch).eq("id", p.id), tx("Протокол {0} утверждён", p.protocol_number));
   };
-  const dropDraft = (p: Protocol) => run(db.from("protocols").update({ deleted_at: new Date().toISOString() }).eq("id", p.id), "Черновик протокола удалён");
+  const dropDraft = (p: Protocol) => run(db.from("protocols").update({ deleted_at: new Date().toISOString() }).eq("id", p.id), tx("Черновик протокола удалён"));
   const correct = async (p: Protocol) => {
     if (!fix || !labId) return;
-    if (!fix.reason.trim()) { flash("Укажите причину исправления", true); return; }
+    if (!fix.reason.trim()) { flash(tx("Укажите причину исправления"), true); return; }
     const ok = await run(db.from("protocols").insert({
       lab_id: labId, test_id: p.test_id, protocol_number: p.protocol_number, version: p.version + 1, previous_version_id: p.id, correction_reason: fix.reason.trim(),
       content: { ...contentOf(p), object: fix.object.trim(), result: fix.result || null, notes: fix.notes.trim() },
-    }), `Создана версия ${p.version + 1}; прежняя останется в журнале и будет заменена после утверждения`);
+    }), tx("Создана версия {0}; прежняя останется в журнале и будет заменена после утверждения", p.version + 1));
     if (ok) setFix(null);
   };
   const makePdf = async (p: Protocol) => {
@@ -170,7 +171,7 @@ function TestsPage() {
       setPdf({ url: URL.createObjectURL(blob), name });
       downloadBlob(blob, name);
       void supabase.rpc("log_export", { _entity_type: "protocols", _count: 1 });
-    } catch { flash("Не удалось сформировать PDF", true); }
+    } catch { flash(tx("Не удалось сформировать PDF"), true); }
     setBusy(false);
   };
   const exportCsv = () => {
@@ -181,37 +182,37 @@ function TestsPage() {
   };
 
   return (
-    <AppShell active="Журнал испытаний" breadcrumb="Журналы VT и RT" searchPlaceholder="Поиск по журналу — в поле над таблицей">
+    <AppShell active={tx("Журнал испытаний")} breadcrumb={tx("Журналы VT и RT")} searchPlaceholder={tx("Поиск по журналу — в поле над таблицей")}>
       <div className="mb-4 flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-lg font-bold">Журналы испытаний VT и RT</h1>
-          <p className="text-xs text-muted-foreground">Исполнитель — только с действующим сертификатом метода, оборудование — только с действующей калибровкой. Протокол утверждает руководитель лаборатории; утверждённый протокол не меняется.</p>
+          <h1 className="text-lg font-bold">{tx("Журналы испытаний VT и RT")}</h1>
+          <p className="text-xs text-muted-foreground">{tx("Исполнитель — только с действующим сертификатом метода, оборудование — только с действующей калибровкой. Протокол утверждает руководитель лаборатории; утверждённый протокол не меняется.")}</p>
         </div>
         <div className="flex shrink-0 gap-2">
-          <Button size="sm" variant="outline" onClick={exportCsv}><Download className="size-3.5" />Экспорт журнала</Button>
-          {canWrite && TEST_METHODS.map((m) => <Button key={m} size="sm" onClick={() => { setFix(null); setPdf(null); setOpen({ id: null, form: newForm(m) }); }}><Plus className="size-3.5" />Испытание {m}</Button>)}
+          <Button size="sm" variant="outline" onClick={exportCsv}><Download className="size-3.5" />{tx("Экспорт журнала")}</Button>
+          {canWrite && TEST_METHODS.map((m) => <Button key={m} size="sm" onClick={() => { setFix(null); setPdf(null); setOpen({ id: null, form: newForm(m) }); }}><Plus className="size-3.5" />{tx("Испытание")} {m}</Button>)}
         </div>
       </div>
 
       <section className="mb-4 grid grid-cols-4 gap-3">
-        <StatCard label="Испытаний в журнале" value={stats.total} />
-        <StatCard label="Без протокола" value={stats.noProtocol} />
-        <StatCard label="Ждут утверждения" value={stats.waiting} tone="text-yellow" note="утверждает руководитель" />
-        <StatCard label="Протоколов утверждено" value={stats.approved} tone="text-green" />
+        <StatCard label={tx("Испытаний в журнале")} value={stats.total} />
+        <StatCard label={tx("Без протокола")} value={stats.noProtocol} />
+        <StatCard label={tx("Ждут утверждения")} value={stats.waiting} tone="text-yellow" note={tx("утверждает руководитель")} />
+        <StatCard label={tx("Протоколов утверждено")} value={stats.approved} tone="text-green" />
       </section>
 
       <div className="mb-3 flex items-center gap-2">
-        <div className="flex rounded-sm border bg-card p-0.5">{(["all", ...TEST_METHODS] as const).map((m) => <Button key={m} size="sm" variant={tab === m ? "secondary" : "ghost"} className="h-7 text-xs" onClick={() => setTab(m)}>{m === "all" ? "Все" : `Журнал ${m}`}</Button>)}</div>
-        <div className="relative w-72"><Search className="absolute left-2.5 top-2 size-4 text-muted-foreground" /><input aria-label="Поиск по журналу" className={`${inputCls} pl-8`} placeholder="Объект или номер протокола…" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-        <span className="ml-auto text-xs text-muted-foreground">Показано {rows.length} из {view.length}</span>
+        <div className="flex rounded-sm border bg-card p-0.5">{(["all", ...TEST_METHODS] as const).map((m) => <Button key={m} size="sm" variant={tab === m ? "secondary" : "ghost"} className="h-7 text-xs" onClick={() => setTab(m)}>{m === "all" ? tx("Все") : tx("Журнал {0}", m)}</Button>)}</div>
+        <div className="relative w-72"><Search className="absolute left-2.5 top-2 size-4 text-muted-foreground" /><input aria-label={tx("Поиск по журналу")} className={`${inputCls} pl-8`} placeholder={tx("Объект или номер протокола…")} value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+        <span className="ml-auto text-xs text-muted-foreground">{tx("Показано")} {rows.length} {tx("из")} {view.length}</span>
       </div>
 
       <div className="overflow-hidden rounded-sm border bg-card shadow-panel">
         <table className="w-full text-xs">
-          <thead className="bg-muted/60 text-[10px] uppercase text-muted-foreground"><tr>{["Протокол", "Дата", "Метод", "Объект", "Исполнитель", "Оборудование", "Результат", "Состояние"].map((h) => <th key={h} className="px-3 py-2 text-left">{h}</th>)}</tr></thead>
+          <thead className="bg-muted/60 text-[10px] uppercase text-muted-foreground"><tr>{[tx("Протокол"), tx("Дата"), tx("Метод"), tx("Объект"), tx("Исполнитель"), tx("Оборудование"), tx("Результат"), tx("Состояние")].map((h) => <th key={h} className="px-3 py-2 text-left">{h}</th>)}</tr></thead>
           <tbody>
-            {!tests.ready && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">Загрузка…</td></tr>}
-            {tests.ready && rows.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">{view.length ? "Ничего не найдено" : "Журнал пуст. Создайте первое испытание VT или RT."}</td></tr>}
+            {!tests.ready && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">{tx("Загрузка…")}</td></tr>}
+            {tests.ready && rows.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">{view.length ? tx("Ничего не найдено") : tx("Журнал пуст. Создайте первое испытание VT или RT.")}</td></tr>}
             {rows.map(({ t, head: h, result, state }) => (
               <tr key={t.id} className="cursor-pointer border-t hover:bg-muted/40" onClick={() => show(t)}>
                 <td className="px-3 py-2 font-mono">{h ? `${h.protocol_number}${h.version > 1 ? ` · v${h.version}` : ""}` : "—"}</td>
@@ -228,41 +229,41 @@ function TestsPage() {
         </table>
       </div>
 
-      <Modal open={!!open} onClose={close} wide title={open?.id ? `Испытание ${open.form.method}` : `Новое испытание ${open?.form.method ?? ""}`} description={open ? METHOD_TITLE[open.form.method] : ""}>
+      <Modal open={!!open} onClose={close} wide title={open?.id ? tx("Испытание {0}", open.form.method) : tx("Новое испытание {0}", open?.form.method ?? "")} description={open ? METHOD_TITLE[open.form.method] : ""}>
         {open && (
           <div className="space-y-4">
-            {locked && <div className="rounded-sm border bg-muted/40 px-3 py-2 text-xs">Протокол утверждён, поэтому испытание изменить нельзя. Исправление вносится новой версией протокола с причиной.</div>}
+            {locked && <div className="rounded-sm border bg-muted/40 px-3 py-2 text-xs">{tx("Протокол утверждён, поэтому испытание изменить нельзя. Исправление вносится новой версией протокола с причиной.")}</div>}
             <fieldset disabled={!editable} className="grid grid-cols-4 gap-3">
-              <Field label="Дата испытания"><input type="date" className={inputCls} value={open.form.tested_on} onChange={(e) => set({ tested_on: e.target.value })} /></Field>
-              <Field label="Объект контроля" className="col-span-3"><input className={inputCls} value={open.form.object} onChange={(e) => set({ object: e.target.value })} placeholder="Например: трубопровод, сварной шов №…" /></Field>
-              <Field label="Заказчик" className="col-span-2"><input className={inputCls} value={open.form.customer} onChange={(e) => set({ customer: e.target.value })} /></Field>
-              <Field label="Стандарт / методика" className="col-span-2"><input className={inputCls} value={open.form.standard} onChange={(e) => set({ standard: e.target.value })} /></Field>
-              <Field label="Исполнитель" className="col-span-2" hint={`Доступны только сотрудники с действующим сертификатом ${open.form.method} на дату испытания`}>
+              <Field label={tx("Дата испытания")}><input type="date" className={inputCls} value={open.form.tested_on} onChange={(e) => set({ tested_on: e.target.value })} /></Field>
+              <Field label={tx("Объект контроля")} className="col-span-3"><input className={inputCls} value={open.form.object} onChange={(e) => set({ object: e.target.value })} placeholder={tx("Например: трубопровод, сварной шов №…")} /></Field>
+              <Field label={tx("Заказчик")} className="col-span-2"><input className={inputCls} value={open.form.customer} onChange={(e) => set({ customer: e.target.value })} /></Field>
+              <Field label={tx("Стандарт / методика")} className="col-span-2"><input className={inputCls} value={open.form.standard} onChange={(e) => set({ standard: e.target.value })} /></Field>
+              <Field label={tx("Исполнитель")} className="col-span-2" hint={tx("Доступны только сотрудники с действующим сертификатом {0} на дату испытания", open.form.method)}>
                 <select className={inputCls} value={open.form.personnel_id} onChange={(e) => set({ personnel_id: e.target.value })}>
-                  <option value="">Выберите исполнителя</option>
-                  {people.map(({ p, ok }) => <option key={p.id} value={p.id} disabled={!ok}>{p.full_name}{ok ? "" : ` — нет действующего сертификата ${open.form.method}`}</option>)}
+                  <option value="">{tx("Выберите исполнителя")}</option>
+                  {people.map(({ p, ok }) => <option key={p.id} value={p.id} disabled={!ok}>{p.full_name}{ok ? "" : tx(" — нет действующего сертификата {0}", open.form.method)}</option>)}
                 </select>
               </Field>
-              <Field label="Оборудование" className="col-span-2" hint="Доступно только оборудование в эксплуатации с действующей калибровкой на дату испытания">
+              <Field label={tx("Оборудование")} className="col-span-2" hint={tx("Доступно только оборудование в эксплуатации с действующей калибровкой на дату испытания")}>
                 <select className={inputCls} value={open.form.equipment_id} onChange={(e) => set({ equipment_id: e.target.value })}>
-                  <option value="">Выберите оборудование</option>
-                  {devices.map(({ e, ok }) => <option key={e.id} value={e.id} disabled={!ok}>{equipmentName(e.id)}{ok ? "" : " — нет действующей калибровки"}</option>)}
+                  <option value="">{tx("Выберите оборудование")}</option>
+                  {devices.map(({ e, ok }) => <option key={e.id} value={e.id} disabled={!ok}>{equipmentName(e.id)}{ok ? "" : tx(" — нет действующей калибровки")}</option>)}
                 </select>
               </Field>
-              <Field label="Результат"><select className={inputCls} value={open.form.result} onChange={(e) => set({ result: e.target.value })}><option value="">Не оценён</option><option value="accept">Годен</option><option value="reject">Брак</option></select></Field>
-              <Field label="Наблюдения" className="col-span-3"><input className={inputCls} value={open.form.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
+              <Field label={tx("Результат")}><select className={inputCls} value={open.form.result} onChange={(e) => set({ result: e.target.value })}><option value="">{tx("Не оценён")}</option><option value="accept">{tx("Годен")}</option><option value="reject">{tx("Брак")}</option></select></Field>
+              <Field label={tx("Наблюдения")} className="col-span-3"><input className={inputCls} value={open.form.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
             </fieldset>
-            {editable && <div className="flex justify-end"><Button size="sm" disabled={busy} onClick={() => void saveTest()}>{open.id ? "Сохранить испытание" : "Записать в журнал"}</Button></div>}
+            {editable && <div className="flex justify-end"><Button size="sm" disabled={busy} onClick={() => void saveTest()}>{open.id ? tx("Сохранить испытание") : tx("Записать в журнал")}</Button></div>}
 
             {current && (
               <div className="border-t pt-3">
-                <h3 className="mb-2 text-xs font-bold">Протокол</h3>
+                <h3 className="mb-2 text-xs font-bold">{tx("Протокол")}</h3>
                 {!head && (canWrite
-                  ? <div className="flex items-end gap-2"><Field label="Номер протокола" className="w-56"><input className={inputCls} value={number} onChange={(e) => setNumber(e.target.value)} /></Field><Button size="sm" disabled={busy} onClick={() => void createProtocol()}><FileText className="size-3.5" />Создать протокол</Button></div>
-                  : <p className="text-xs text-muted-foreground">Протокол ещё не создан.</p>)}
+                  ? <div className="flex items-end gap-2"><Field label={tx("Номер протокола")} className="w-56"><input className={inputCls} value={number} onChange={(e) => setNumber(e.target.value)} /></Field><Button size="sm" disabled={busy} onClick={() => void createProtocol()}><FileText className="size-3.5" />{tx("Создать протокол")}</Button></div>
+                  : <p className="text-xs text-muted-foreground">{tx("Протокол ещё не создан.")}</p>)}
                 {chain.length > 0 && (
                   <table className="w-full text-xs">
-                    <thead className="text-[10px] uppercase text-muted-foreground"><tr>{["Номер", "Версия", "Состояние", "Утвердил", "Дата утверждения", "Причина исправления", ""].map((h) => <th key={h} className="px-2 py-1 text-left">{h}</th>)}</tr></thead>
+                    <thead className="text-[10px] uppercase text-muted-foreground"><tr>{[tx("Номер"), tx("Версия"), tx("Состояние"), tx("Утвердил"), tx("Дата утверждения"), tx("Причина исправления"), ""].map((h) => <th key={h} className="px-2 py-1 text-left">{h}</th>)}</tr></thead>
                     <tbody>
                       {chain.map((p) => (
                         <tr key={p.id} className="border-t">
@@ -273,9 +274,9 @@ function TestsPage() {
                           <td className="px-2 py-1.5 tabular-nums">{showDate(p.approved_at)}</td>
                           <td className="px-2 py-1.5">{p.correction_reason ?? "—"}</td>
                           <td className="px-2 py-1.5"><div className="flex justify-end gap-1">
-                            {p.status === "draft" && isHead && <Button size="sm" className="h-7" disabled={busy} onClick={() => void approve(p)}><CheckCircle2 className="size-3.5" />Утвердить</Button>}
-                            {p.status === "draft" && canWrite && <Button size="sm" variant="ghost" className="h-7 px-1.5" title="Удалить черновик протокола" disabled={busy} onClick={() => void dropDraft(p)}><Trash2 className="size-3.5" /></Button>}
-                            {p.status === "approved" && canWrite && <Button size="sm" variant="outline" className="h-7" onClick={() => { const c = contentOf(p); setFix({ reason: "", object: c.object ?? "", result: c.result ?? "", notes: c.notes ?? "" }); }}>Исправить</Button>}
+                            {p.status === "draft" && isHead && <Button size="sm" className="h-7" disabled={busy} onClick={() => void approve(p)}><CheckCircle2 className="size-3.5" />{tx("Утвердить")}</Button>}
+                            {p.status === "draft" && canWrite && <Button size="sm" variant="ghost" className="h-7 px-1.5" title={tx("Удалить черновик протокола")} disabled={busy} onClick={() => void dropDraft(p)}><Trash2 className="size-3.5" /></Button>}
+                            {p.status === "approved" && canWrite && <Button size="sm" variant="outline" className="h-7" onClick={() => { const c = contentOf(p); setFix({ reason: "", object: c.object ?? "", result: c.result ?? "", notes: c.notes ?? "" }); }}>{tx("Исправить")}</Button>}
                             <Button size="sm" variant="outline" className="h-7" disabled={busy} onClick={() => void makePdf(p)}><Download className="size-3.5" />PDF</Button>
                           </div></td>
                         </tr>
@@ -283,15 +284,15 @@ function TestsPage() {
                     </tbody>
                   </table>
                 )}
-                {head?.status === "draft" && !isHead && <p className="mt-2 text-xs text-muted-foreground">Протокол утверждает только руководитель лаборатории.</p>}
-                {pdf && <p className="mt-2 text-xs">PDF готов: <a className="text-primary underline" href={pdf.url} download={pdf.name}>скачать {pdf.name}</a></p>}
+                {head?.status === "draft" && !isHead && <p className="mt-2 text-xs text-muted-foreground">{tx("Протокол утверждает только руководитель лаборатории.")}</p>}
+                {pdf && <p className="mt-2 text-xs">{tx("PDF готов:")} <a className="text-primary underline" href={pdf.url} download={pdf.name}>{tx("скачать")} {pdf.name}</a></p>}
                 {fix && head?.status === "approved" && (
                   <div className="mt-3 grid grid-cols-4 items-end gap-2 rounded-sm border bg-muted/30 p-3">
-                    <Field label="Причина исправления" className="col-span-4"><input className={inputCls} value={fix.reason} onChange={(e) => setFix({ ...fix, reason: e.target.value })} placeholder="Обязательно: что и почему исправляется" /></Field>
-                    <Field label="Объект контроля" className="col-span-2"><input className={inputCls} value={fix.object} onChange={(e) => setFix({ ...fix, object: e.target.value })} /></Field>
-                    <Field label="Результат"><select className={inputCls} value={fix.result} onChange={(e) => setFix({ ...fix, result: e.target.value })}><option value="accept">Годен</option><option value="reject">Брак</option></select></Field>
-                    <Field label="Наблюдения"><input className={inputCls} value={fix.notes} onChange={(e) => setFix({ ...fix, notes: e.target.value })} /></Field>
-                    <div className="col-span-4 flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => setFix(null)}>Отмена</Button><Button size="sm" disabled={busy} onClick={() => void correct(head)}>Создать версию {head.version + 1}</Button></div>
+                    <Field label={tx("Причина исправления")} className="col-span-4"><input className={inputCls} value={fix.reason} onChange={(e) => setFix({ ...fix, reason: e.target.value })} placeholder={tx("Обязательно: что и почему исправляется")} /></Field>
+                    <Field label={tx("Объект контроля")} className="col-span-2"><input className={inputCls} value={fix.object} onChange={(e) => setFix({ ...fix, object: e.target.value })} /></Field>
+                    <Field label={tx("Результат")}><select className={inputCls} value={fix.result} onChange={(e) => setFix({ ...fix, result: e.target.value })}><option value="accept">{tx("Годен")}</option><option value="reject">{tx("Брак")}</option></select></Field>
+                    <Field label={tx("Наблюдения")}><input className={inputCls} value={fix.notes} onChange={(e) => setFix({ ...fix, notes: e.target.value })} /></Field>
+                    <div className="col-span-4 flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => setFix(null)}>{tx("Отмена")}</Button><Button size="sm" disabled={busy} onClick={() => void correct(head)}>{tx("Создать версию")} {head.version + 1}</Button></div>
                   </div>
                 )}
               </div>

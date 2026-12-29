@@ -1,3 +1,4 @@
+import { tx } from "@/lib/i18n";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { toCsv } from "@/lib/table-import";
 
@@ -29,14 +30,14 @@ async function sha256(bytes: Uint8Array): Promise<string> {
 
 /** Checks the shape of what the database returned or what a ZIP contained. */
 export function parseArchive(value: unknown): LabArchive {
-  if (!isRow(value) || value["format"] !== ARCHIVE_FORMAT) throw new ArchiveError("Это не архив Lab Master");
-  if (value["format_version"] !== ARCHIVE_VERSION) throw new ArchiveError("Версия формата архива не поддерживается");
+  if (!isRow(value) || value["format"] !== ARCHIVE_FORMAT) throw new ArchiveError(tx("Это не архив Lab Master"));
+  if (value["format_version"] !== ARCHIVE_VERSION) throw new ArchiveError(tx("Версия формата архива не поддерживается"));
   const lab = value["lab"], tables = value["tables"];
-  if (!isRow(lab) || !isRow(tables)) throw new ArchiveError("В архиве нет данных лаборатории");
+  if (!isRow(lab) || !isRow(tables)) throw new ArchiveError(tx("В архиве нет данных лаборатории"));
   const out: Record<string, Row[]> = {};
   for (const t of ARCHIVE_TABLES) {
     const rows = tables[t] ?? [];
-    if (!Array.isArray(rows) || !rows.every(isRow)) throw new ArchiveError(`Таблица ${t} в архиве повреждена`);
+    if (!Array.isArray(rows) || !rows.every(isRow)) throw new ArchiveError(tx("Таблица {0} в архиве повреждена", t));
     out[t] = rows;
   }
   return { format: ARCHIVE_FORMAT, format_version: ARCHIVE_VERSION, exported_at: text(value["exported_at"]), exported_by: text(value["exported_by"]) || null, lab, tables: out };
@@ -81,25 +82,25 @@ export async function buildArchiveZip(archive: LabArchive): Promise<{ bytes: Uin
 /** Reads a ZIP made by buildArchiveZip and refuses it when a file is missing or does not match its checksum. */
 export async function readArchiveZip(bytes: Uint8Array): Promise<{ archive: LabArchive; manifest: ArchiveManifest }> {
   let entries: Record<string, Uint8Array>;
-  try { entries = unzipSync(bytes); } catch { throw new ArchiveError("Файл не является ZIP-архивом"); }
+  try { entries = unzipSync(bytes); } catch { throw new ArchiveError(tx("Файл не является ZIP-архивом")); }
   const rawManifest = entries["manifest.json"];
-  if (!rawManifest) throw new ArchiveError("В архиве нет манифеста");
+  if (!rawManifest) throw new ArchiveError(tx("В архиве нет манифеста"));
   let manifest: unknown;
-  try { manifest = JSON.parse(strFromU8(rawManifest)); } catch { throw new ArchiveError("Манифест архива повреждён"); }
-  if (!isRow(manifest) || manifest["format"] !== ARCHIVE_FORMAT) throw new ArchiveError("Это не архив Lab Master");
-  if (manifest["format_version"] !== ARCHIVE_VERSION) throw new ArchiveError("Версия формата архива не поддерживается");
+  try { manifest = JSON.parse(strFromU8(rawManifest)); } catch { throw new ArchiveError(tx("Манифест архива повреждён")); }
+  if (!isRow(manifest) || manifest["format"] !== ARCHIVE_FORMAT) throw new ArchiveError(tx("Это не архив Lab Master"));
+  if (manifest["format_version"] !== ARCHIVE_VERSION) throw new ArchiveError(tx("Версия формата архива не поддерживается"));
   const files = Array.isArray(manifest["files"]) ? (manifest["files"] as ArchiveFile[]) : [];
   const tables: Record<string, unknown> = {};
   for (const table of ARCHIVE_TABLES) {
     const path = `data/${table}.json`;
     const listed = files.find((f) => f.path === path);
     const body = entries[path];
-    if (!listed || !body) throw new ArchiveError(`В архиве нет файла ${path}`);
-    if ((await sha256(body)) !== listed.sha256) throw new ArchiveError(`Файл ${path} не совпадает с контрольной суммой — архив повреждён`);
-    try { tables[table] = JSON.parse(strFromU8(body)); } catch { throw new ArchiveError(`Файл ${path} повреждён`); }
+    if (!listed || !body) throw new ArchiveError(tx("В архиве нет файла {0}", path));
+    if ((await sha256(body)) !== listed.sha256) throw new ArchiveError(tx("Файл {0} не совпадает с контрольной суммой — архив повреждён", path));
+    try { tables[table] = JSON.parse(strFromU8(body)); } catch { throw new ArchiveError(tx("Файл {0} повреждён", path)); }
   }
   const archive = parseArchive({ format: ARCHIVE_FORMAT, format_version: ARCHIVE_VERSION, exported_at: manifest["exported_at"], exported_by: manifest["exported_by"], lab: manifest["lab_record"] ?? manifest["lab"], tables });
-  for (const f of files) if (f.path.endsWith(".json") && (archive.tables[f.table]?.length ?? -1) !== f.rows) throw new ArchiveError(`Число записей в ${f.path} не совпадает с манифестом`);
+  for (const f of files) if (f.path.endsWith(".json") && (archive.tables[f.table]?.length ?? -1) !== f.rows) throw new ArchiveError(tx("Число записей в {0} не совпадает с манифестом", f.path));
   return { archive, manifest: manifest as unknown as ArchiveManifest };
 }
 
