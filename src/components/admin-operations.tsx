@@ -1,4 +1,4 @@
-import { tx } from "@/lib/i18n";
+import { fmtDate, tx } from "@/lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Download, Trash2, Upload } from "lucide-react";
@@ -73,7 +73,7 @@ export function AdminOperations({ notify }: { notify: (m: string) => void }) {
     setBusy(true);
     try {
       const r = await removeLab({ data: { labId: lab.id, confirm: typed } });
-      notify(`Лаборатория удалена. Учётных записей удалено: ${r.accountsRemoved}${r.accountsPending ? `, не удалось удалить: ${r.accountsPending}` : ""}`);
+      notify(tx("Лаборатория удалена. Учётных записей удалено: {0}", r.accountsRemoved) + (r.accountsPending ? tx(", не удалось удалить: {0}", r.accountsPending) : ""));
     } catch (err) { notify(errText(err)); }
     setBusy(false);
     await load();
@@ -89,7 +89,7 @@ export function AdminOperations({ notify }: { notify: (m: string) => void }) {
             {waiting.length === 0 && <tr><td colSpan={8} className="px-3 py-4 text-center text-muted-foreground">{tx("Заявок пока нет")}</td></tr>}
             {waiting.map((w) => (
               <tr key={w.id} className="border-t align-top">
-                <td className="px-3 py-2 tabular-nums">{new Date(w.created_at).toLocaleDateString("ru-RU")}</td>
+                <td className="px-3 py-2 tabular-nums">{fmtDate(w.created_at)}</td>
                 <td className="px-3 py-2">{w.kind === "demo" ? tx("Демонстрация") : tx("Пилот")}</td>
                 <td className="px-3 py-2"><div className="font-medium">{w.name}</div><div className="text-muted-foreground">{w.organisation}</div></td>
                 <td className="px-3 py-2 font-mono">{w.email}</td>

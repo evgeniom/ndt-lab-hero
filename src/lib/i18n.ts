@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
+import { EN } from "./i18n-en";
 
-export const LANGS = ["en", "fr", "de", "pl", "es", "ru"] as const;
+/**
+ * Languages offered in the switchers (home page and cabinet). FR, DE, PL and ES have only partial home-page
+ * texts below and no cabinet texts, so they are hidden: add a code here only once it is fully translated.
+ */
+export const LANGS = ["en", "ru"] as const;
 export type Lang = (typeof LANGS)[number];
 
 const en = {
@@ -30,7 +35,7 @@ const en = {
 };
 type Dict = typeof en;
 
-const D: Record<Lang, Dict> = {
+const D: Record<string, Dict> = {
   en,
   fr: { ...en,
     accreditation: "Numéro du certificat d'accréditation",
@@ -129,18 +134,78 @@ const D: Record<Lang, Dict> = {
     errTaken: "Такой логин уже занят.", errWeak: "Пароль слишком простой.", errFail: "Что-то пошло не так, попробуйте ещё раз.", footer: "Портал НК · для испытательных лабораторий" },
 };
 
-const KEY = "ndt-portal-lang";
+export const LANG_KEY = "ndt-portal-lang";
+export const DEFAULT_LANG: Lang = "en";
+
+/** Any saved value that is not an offered language (fr, de, pl, es, garbage) counts as the default. */
+export function normalizeLang(value: unknown): Lang {
+  return (LANGS as readonly string[]).includes(String(value)) ? (value as Lang) : DEFAULT_LANG;
+}
+
+type LangStore = Pick<Storage, "getItem" | "setItem">;
+/** The saved choice, shared by the home page and the cabinet; rewrites a value that is no longer offered. */
+export function readStoredLang(store?: LangStore): Lang {
+  try {
+    const st = store ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    if (!st) return DEFAULT_LANG;
+    const raw = st.getItem(LANG_KEY);
+    const lang = normalizeLang(raw);
+    if (raw !== null && raw !== lang) st.setItem(LANG_KEY, lang);
+    return lang;
+  } catch { return DEFAULT_LANG; }
+}
+
+// Read once when the module loads in the browser, so texts built at module level are in the chosen language.
+let current: Lang = readStoredLang();
+export const currentLang = (): Lang => current;
+/** For tests and document generation only; the interface changes language through chooseLang. */
+export function setCurrentLang(lang: Lang) { current = lang; }
+
+/** Saves the choice and reloads, because menus and status names are built once per page load. */
+export function chooseLang(lang: Lang) {
+  const next = normalizeLang(lang);
+  try { window.localStorage.setItem(LANG_KEY, next); } catch { /* private mode: the choice lasts until reload */ }
+  if (next === current) return;
+  current = next;
+  window.location.reload();
+}
+
 export function useLang() {
-  const [lang, setLangState] = useState<Lang>("en");
-  useEffect(() => { const s = localStorage.getItem(KEY) as Lang | null; if (s && LANGS.includes(s)) setLangState(s); }, []);
-  const setLang = (l: Lang) => { localStorage.setItem(KEY, l); setLangState(l); };
-  return { lang, setLang, t: D[lang] };
+  const [lang, setLangState] = useState<Lang>(DEFAULT_LANG);
+  useEffect(() => { setLangState(readStoredLang()); }, []);
+  return { lang, setLang: chooseLang, t: D[lang] ?? en };
+}
+
+const fill = (text: string, args: (string | number | null | undefined)[]) =>
+  args.length ? text.replace(/\{(\d+)\}/g, (_, i: string) => String(args[Number(i)] ?? "")) : text;
+
+/** English text of a Russian source text, or the source itself when none is written. */
+export function translate(key: string, lang: Lang): string {
+  return lang === "en" && Object.hasOwn(EN, key) ? EN[key]! : key;
 }
 
 /**
- * Cabinet text. The Russian source text is the key; English texts are collected in i18n-en.ts.
- * Until that dictionary is complete the cabinet stays in Russian, so this returns the source text.
+ * Cabinet text. The Russian source text is the key and the Russian text; English texts are in i18n-en.ts.
+ * Also accepts a stored value (a status saved in Russian) and shows it in the chosen language.
  */
 export function tx<T extends string>(key: T, ...args: (string | number | null | undefined)[]): T {
-  return (args.length ? key.replace(/\{(\d+)\}/g, (_, i: string) => String(args[Number(i)] ?? "")) : key) as T;
+  return fill(translate(key, current), args) as T;
 }
+
+/** Marks a Russian text that is stored or sent as is and translated where it is shown, with tx(value). */
+export const tk = <T extends string>(key: T): T => key;
+
+export const locale = (lang: Lang = current) => (lang === "ru" ? "ru-RU" : "en-GB");
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** A stored date (YYYY-MM-DD…) for display: 31.12.2026 in Russian, 31 Dec 2026 in English. The stored value is not changed. */
+export function fmtDate(iso: string | null | undefined, lang: Lang = current): string {
+  if (!iso) return "—";
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  if (!y || !m || !d) return iso;
+  return lang === "ru" ? `${d}.${m}.${y}` : `${d} ${MONTHS[Number(m) - 1] ?? m} ${y}`;
+}
+export function fmtDateTime(iso: string | null | undefined, lang: Lang = current): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString(locale(lang), { day: "2-digit", month: lang === "ru" ? "2-digit" : "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+export const fmtNumber = (n: number, lang: Lang = current) => n.toLocaleString(locale(lang));

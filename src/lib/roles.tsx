@@ -1,4 +1,5 @@
-import { tx } from "@/lib/i18n";
+import { fmtDateTime, tx } from "@/lib/i18n";
+import { LangSwitch } from "@/components/lang-switch";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { FlaskConical, Loader2, LogIn } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -312,6 +313,7 @@ function LoginScreen({ noProfile }: { noProfile: boolean }) {
         </button>
         <p className="mt-3 text-center text-[11px] text-muted-foreground">{tx("Забыли пароль? Попросите руководителя лаборатории выдать одноразовую ссылку для сброса — новый пароль вы зададите сами.")}</p>
         <a href="/" className="mt-3 block text-center text-xs text-muted-foreground underline">← NDT Portal</a>
+        <div className="mt-3 flex justify-center"><LangSwitch /></div>
         {noProfile && <button type="button" onClick={() => supabase.auth.signOut()} className="mt-2 w-full text-xs text-muted-foreground underline">{tx("Выйти")}</button>}
       </form>
     </div>
@@ -327,5 +329,5 @@ export function useAccess() {
 export function formatSeen(iso: string | null) {
   if (!iso) return "—";
   const d = new Date(iso);
-  return d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return fmtDateTime(d.toISOString());
 }

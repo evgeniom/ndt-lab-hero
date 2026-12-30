@@ -1,4 +1,4 @@
-import { tx } from "@/lib/i18n";
+import { fmtDate, tx } from "@/lib/i18n";
 /** Deadline rules shared by the equipment, personnel, test and dashboard screens. The database enforces the same rules. */
 export const METHODS = ["VT", "RT", "PT", "MT", "UT"] as const;
 export type Method = (typeof METHODS)[number];
@@ -42,7 +42,7 @@ export const todayIso = () => new Date().toISOString().slice(0, 10);
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 /** 2026-03-09 -> 09.03.2026 */
-export const showDate = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split("-").reverse().join(".") : "—");
+export const showDate = (iso: string | null | undefined) => fmtDate(iso);
 
 export type CalibrationLike = { equipment_id: string; calibrated_on: string; next_due_on: string | null; result: string };
 export type CertificateLike = { personnel_id: string; method: string; issued_on: string; expires_on: string };

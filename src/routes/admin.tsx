@@ -1,4 +1,4 @@
-import { tx } from "@/lib/i18n";
+import { fmtDate, tx } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -96,7 +96,7 @@ function AdminPage() {
             {reqs.length === 0 && <tr><td colSpan={7} className="px-3 py-4 text-center text-muted-foreground">{tx("Заявок пока нет")}</td></tr>}
             {reqs.map((r) => (
               <tr key={r.id} className="border-t">
-                <td className="px-3 py-2 tabular-nums">{new Date(r.created_at).toLocaleDateString("ru-RU")}</td>
+                <td className="px-3 py-2 tabular-nums">{fmtDate(r.created_at)}</td>
                 <td className="px-3 py-2"><div className="font-medium">{r.org_name}</div><div className="text-muted-foreground">{r.lab_name}</div><div className="font-mono text-[10px] text-muted-foreground">{tx("Аттестат:")} {r.accreditation_number || tx("Не указан")}</div></td>
                 <td className="px-3 py-2">{r.kind === "independent" ? tx("Независимая") : tx("В составе: {0}", r.parent_org)}</td>
                 <td className="px-3 py-2">{r.head_name}<div className="font-mono text-muted-foreground">{r.login}</div></td>

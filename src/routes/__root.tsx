@@ -1,3 +1,4 @@
+import { currentLang } from "@/lib/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -9,7 +10,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -108,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang="en">
       <head>
         <HeadContent />
       </head>
@@ -123,11 +124,14 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const isPublic = useRouterState({ select: (st) => PUBLIC_PATHS.has(st.location.pathname.replace(/\/+$/, "") || "/") });
-  useEffect(() => { installClientErrorLog(); }, []);
+  // The saved language is known only in the browser, so translated screens render after mount (no server/browser text mismatch).
+  const [mounted, setMounted] = useState(false);
+  const isLink = useRouterState({ select: (st) => st.location.pathname.replace(/\/+$/, "") === "/account-link" });
+  useEffect(() => { installClientErrorLog(); document.documentElement.lang = currentLang(); setMounted(true); }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
-      {isPublic ? <Outlet /> : (
+      {isPublic ? (isLink && !mounted ? null : <Outlet />) : !mounted ? null : (
         <RolesProvider>
           <Outlet />
         </RolesProvider>

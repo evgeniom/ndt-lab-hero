@@ -1,4 +1,4 @@
-import { tx } from "@/lib/i18n";
+import { fmtDateTime, tx } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BellRing, Check, MailX, RefreshCw } from "lucide-react";
@@ -29,7 +29,7 @@ const STATE: Record<string, { title: string; tone: string }> = {
   sent: { title: tx("Показано"), tone: "bg-yellow/20 text-yellow" },
   dismissed: { title: tx("Прочитано"), tone: "bg-muted text-muted-foreground" },
 };
-const stamp = (iso: string | null) => (iso ? new Date(iso).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }) : "—");
+const stamp = (iso: string | null) => fmtDateTime(iso);
 
 function RemindersPage() {
   const { labId, userId } = useRowAccess();

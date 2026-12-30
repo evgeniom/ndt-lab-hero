@@ -63,8 +63,8 @@ function AccountLinkPage() {
         ? await accept({ data: { token, login: parsed.data, password } })
         : await reset({ data: info.needsCode ? { token, password, recoveryCode: code } : { token, password } });
       if (res.ok) { setDoneLogin(res.login); setSessionsLeft(res.sessionsEnded === false); setRecoveryCode(res.recoveryCode ?? null); }
-      else { setError(LINK_ERROR_TEXT[res.error]); if (res.error === "invalid_link") setInfo(null); }
-    } catch { setError(LINK_ERROR_TEXT.failed); }
+      else { setError(tx(LINK_ERROR_TEXT[res.error])); if (res.error === "invalid_link") setInfo(null); }
+    } catch { setError(tx(LINK_ERROR_TEXT.failed)); }
     finally { setBusy(false); }
   };
 
@@ -94,7 +94,7 @@ function AccountLinkPage() {
         ) : info === null ? (
           <div>
             <h1 className="mb-1 text-base font-semibold">{tx("Ссылка недействительна")}</h1>
-            <p className="mb-4 text-xs text-muted-foreground">{error ?? LINK_ERROR_TEXT.invalid_link}</p>
+            <p className="mb-4 text-xs text-muted-foreground">{error ?? tx(LINK_ERROR_TEXT.invalid_link)}</p>
             <a href="/app" className="block text-center text-xs text-muted-foreground underline">{tx("Ко входу")}</a>
           </div>
         ) : (

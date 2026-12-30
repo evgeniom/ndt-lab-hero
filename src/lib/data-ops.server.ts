@@ -1,3 +1,4 @@
+import { tk } from "@/lib/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type Removed = { counts: Record<string, number>; accountsRemoved: number; accountsPending: number };
@@ -9,11 +10,11 @@ type Removed = { counts: Record<string, number>; accountsRemoved: number; accoun
 export async function removeLab(sb: SupabaseClient, labId: string, confirm: string): Promise<Removed> {
   const { data, error } = await sb.rpc("delete_lab", { _lab_id: labId, _confirm: confirm });
   if (error) {
-    if (error.code === "22023") throw new Error("Название лаборатории введено неточно");
-    if (error.message.includes("demo")) throw new Error("Демо-лаборатория не удаляется — её можно только сбросить");
-    if (error.message.includes("portal administrator cannot")) throw new Error("Лабораторию администратора портала удалить нельзя");
-    if (error.code === "42501") throw new Error("Удалить лабораторию может только её руководитель или администратор портала");
-    throw new Error("Не удалось удалить лабораторию");
+    if (error.code === "22023") throw new Error(tk("Название лаборатории введено неточно"));
+    if (error.message.includes("demo")) throw new Error(tk("Демо-лаборатория не удаляется — её можно только сбросить"));
+    if (error.message.includes("portal administrator cannot")) throw new Error(tk("Лабораторию администратора портала удалить нельзя"));
+    if (error.code === "42501") throw new Error(tk("Удалить лабораторию может только её руководитель или администратор портала"));
+    throw new Error(tk("Не удалось удалить лабораторию"));
   }
   const result = data as { log_id: string; counts: Record<string, number>; account_ids: string[] };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

@@ -1,4 +1,5 @@
 import { tx } from "@/lib/i18n";
+import { LangSwitch } from "@/components/lang-switch";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -100,6 +101,7 @@ export function AppShell({
         <header className="flex h-16 shrink-0 items-center gap-4 border-b bg-card px-5">
           <div className="min-w-0 text-xs text-muted-foreground">{displayLabName} <span className="px-1">/</span> <strong className="text-foreground">{breadcrumb}</strong></div>
           <div className="relative ml-auto w-[320px]"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><input className="h-9 w-full rounded-sm border bg-background pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-ring" placeholder={searchPlaceholder} /></div>
+          <LangSwitch />
           <div className="flex items-center rounded-sm border bg-background p-0.5"><Button variant={!dark ? "secondary" : "ghost"} size="icon" onClick={() => setDark(false)} className="size-7" title={tx("Светлая тема")}><Sun className="size-3.5" /></Button><Button variant={dark ? "secondary" : "ghost"} size="icon" onClick={() => setDark(true)} className="size-7" title={tx("Тёмная тема")}><Moon className="size-3.5" /></Button></div>
           <Button asChild variant="ghost" size="icon" className="relative size-9"><Link to="/reminders" aria-label={tx("Напоминания: {0}", unread)} title={tx("Напоминания о сроках")}><Bell className="size-4" />{unread > 0 && <span data-testid="reminder-count" className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-bold text-white">{unread}</span>}</Link></Button>
         </header>

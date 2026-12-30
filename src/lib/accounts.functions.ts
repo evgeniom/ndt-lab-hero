@@ -1,3 +1,4 @@
+import { tk } from "@/lib/i18n";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -28,10 +29,10 @@ export const createPasswordResetLinkByLogin = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ login: loginSchema }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("is_portal_admin", { _user_id: context.userId });
-    if (!isAdmin) throw new Error("Только для администратора портала");
+    if (!isAdmin) throw new Error(tk("Только для администратора портала"));
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: p } = await supabaseAdmin.from("profiles").select("id").eq("login", data.login).maybeSingle();
-    if (!p) throw new Error("Учётная запись с таким логином не найдена");
+    if (!p) throw new Error(tk("Учётная запись с таким логином не найдена"));
     const { createResetLink } = await import("./account-links.server");
     return createResetLink(context.supabase, p.id);
   });

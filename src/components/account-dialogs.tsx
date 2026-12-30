@@ -13,8 +13,8 @@ const input = "h-8 w-full rounded-sm border bg-background px-2 text-xs outline-n
 
 export function errText(e: unknown) {
   const m = e instanceof Error ? e.message : String(e);
-  try { const j = JSON.parse(m) as { message?: string }[]; if (Array.isArray(j) && j[0]?.message) return j[0].message; } catch { /* plain */ }
-  return m || tx("Ошибка");
+  try { const j = JSON.parse(m) as { message?: string }[]; if (Array.isArray(j) && j[0]?.message) return tx(j[0].message); } catch { /* plain */ }
+  return m ? tx(m) : tx("Ошибка");
 }
 
 export function LinkBox({ token, note }: { token: string; note: string }) {

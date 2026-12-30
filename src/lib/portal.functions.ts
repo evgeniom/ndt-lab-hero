@@ -1,3 +1,4 @@
+import { tk } from "@/lib/i18n";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -44,7 +45,7 @@ export const transferUserLab = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertPortalAdmin(context.supabase, context.userId);
     const { error } = await context.supabase.rpc("transfer_user_lab", { _user_id: data.userId, _lab_id: data.labId });
-    if (error) throw new Error("Не удалось изменить лабораторию пользователя");
+    if (error) throw new Error(tk("Не удалось изменить лабораторию пользователя"));
     return { ok: true };
   });
 

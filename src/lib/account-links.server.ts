@@ -1,3 +1,4 @@
+import { tk } from "@/lib/i18n";
 /**
  * One-time account links: staff invitations and password resets.
  * The database decides who may create a link and makes it single-use (create_account_link, claim_account_link);
@@ -47,7 +48,7 @@ export async function issueRecoveryCode(admin: Db, userId: string): Promise<stri
   const { error } = await admin.from("account_recovery").upsert({
     user_id: userId, code_hash: await hashToken(normalizeRecoveryCode(code)), created_at: new Date().toISOString(),
   });
-  if (error) throw new Error("Не удалось создать код восстановления");
+  if (error) throw new Error(tk("Не удалось создать код восстановления"));
   return code;
 }
 
@@ -58,7 +59,7 @@ export async function issueRecoveryCode(admin: Db, userId: string): Promise<stri
 export async function issueOwnRecoveryCode(user: Db, admin: Db, userId: string): Promise<{ code: string }> {
   const { data } = await user.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", userId).select("login");
   const own = data?.[0];
-  if (!own || own.login === "demo") throw new Error("Код восстановления недоступен для этой учётной записи");
+  if (!own || own.login === "demo") throw new Error(tk("Код восстановления недоступен для этой учётной записи"));
   return { code: await issueRecoveryCode(admin, userId) };
 }
 
@@ -97,21 +98,21 @@ export async function createInviteLink(user: Db, input: InviteInput): Promise<{ 
     _kind: "invite", _token_hash: await hashToken(token),
     _email: input.email, _name: input.name, _position: input.position, _role: input.role,
   });
-  if (error) throw refusal(error, "Не удалось создать приглашение");
+  if (error) throw refusal(error, tk("Не удалось создать приглашение"));
   return { token };
 }
 
 export async function createResetLink(user: Db, userId: string): Promise<{ token: string }> {
   const token = newToken();
   const { error } = await user.rpc("create_account_link", { _kind: "reset", _token_hash: await hashToken(token), _user_id: userId });
-  if (error) throw refusal(error, "Не удалось создать ссылку для сброса пароля");
+  if (error) throw refusal(error, tk("Не удалось создать ссылку для сброса пароля"));
   return { token };
 }
 
 /** Portal admin only: a reset link for the caller's own account, never for anyone named in the request. */
 export async function createOwnAdminResetLink(user: Db, userId: string): Promise<{ token: string }> {
   const { data: isAdmin, error } = await user.rpc("is_portal_admin", { _user_id: userId });
-  if (error || !isAdmin) throw new Error("Только для администратора портала");
+  if (error || !isAdmin) throw new Error(tk("Только для администратора портала"));
   return createResetLink(user, userId);
 }
 
@@ -219,7 +220,7 @@ export async function completeReset(admin: Db, input: { token: string; password:
 /** The database flag cuts access at once; the sign-in ban stops new sessions and token refresh. */
 export async function setMemberDisabled(user: Db, admin: Db, userId: string, disabled: boolean): Promise<void> {
   const { error } = await user.rpc("set_member_disabled", { _user_id: userId, _disabled: disabled });
-  if (error) throw refusal(error, "Не удалось изменить состояние учётной записи");
+  if (error) throw refusal(error, tk("Не удалось изменить состояние учётной записи"));
   const { error: banError } = await admin.auth.admin.updateUserById(userId, { ban_duration: disabled ? BAN_FOREVER : "none" });
-  if (banError) throw new Error(disabled ? "Доступ к данным закрыт, но запрет входа установить не удалось — повторите" : "Не удалось снять запрет входа — повторите");
+  if (banError) throw new Error(disabled ? tk("Доступ к данным закрыт, но запрет входа установить не удалось — повторите") : tk("Не удалось снять запрет входа — повторите"));
 }
