@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { ARCHIVE_TABLES, ArchiveError, buildArchiveZip, parseArchive, readArchiveZip, type LabArchive } from "./lab-archive";
+import { setCurrentLang } from "./i18n";
+
+// Messages are checked in the source language (Russian), so a change of the default interface language does not affect these tests.
+setCurrentLang("ru");
 
 const sample: LabArchive = parseArchive({
   format: "lab-master-archive", format_version: 1, exported_at: "2026-12-26T10:00:00Z", exported_by: null,

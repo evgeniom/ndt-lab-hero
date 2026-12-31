@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { certificateKey, checkEquipment, checkPersonnel, normalizeDate, parseCsv, toCsv } from "./table-import";
+import { setCurrentLang } from "./i18n";
+
+// Messages are checked in the source language (Russian), so a change of the default interface language does not affect these tests.
+setCurrentLang("ru");
 
 describe("reading tables", () => {
   it("reads ; and , separated CSV with quotes and a BOM", () => {
