@@ -184,6 +184,11 @@ export function translate(key: string, lang: Lang): string {
   return lang === "en" && Object.hasOwn(EN, key) ? EN[key]! : key;
 }
 
+/** A text in a given language, whatever the interface language is: for documents generated in a stated language. */
+export function translateWith(lang: Lang, key: string, ...args: (string | number | null | undefined)[]): string {
+  return fill(translate(key, lang), args);
+}
+
 /**
  * Cabinet text. The Russian source text is the key and the Russian text; English texts are in i18n-en.ts.
  * Also accepts a stored value (a status saved in Russian) and shows it in the chosen language.

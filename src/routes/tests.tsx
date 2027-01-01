@@ -1,4 +1,4 @@
-import { tx } from "@/lib/i18n";
+import { currentLang, tx } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { CheckCircle2, Download, FileText, Plus, Search, Trash2 } from "lucide-react";
@@ -164,7 +164,7 @@ function TestsPage() {
         fetch(PROTOCOL_FONT_URLS.regular).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("font")))),
         fetch(PROTOCOL_FONT_URLS.bold).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("font")))),
       ]);
-      const bytes = await buildProtocolPdf(data, { regular, bold });
+      const bytes = await buildProtocolPdf(data, { regular, bold }, currentLang());
       const blob = new Blob([bytes.slice().buffer], { type: "application/pdf" });
       const name = `${p.protocol_number.replace(/[^\w.-]+/g, "_")}_v${p.version}.pdf`;
       if (pdf) URL.revokeObjectURL(pdf.url);
